@@ -5,12 +5,11 @@ import {
   Commit,
 } from '../types';
 import {
-  MOCK_ANALYSIS_SUMMARY,
-  MOCK_ANALYSIS_HISTORY,
-  MOCK_CONTRIBUTORS,
-  MOCK_COMMITS,
-} from '../mocks';
-import { repositoryService } from './repositoryService';
+  repositoryService,
+  getAuthHeaders,
+  getScopedStorageKey,
+  getCurrentUserName,
+} from './repositoryService';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
@@ -62,23 +61,17 @@ export const analysisService = {
       };
     }
 
-    if (repositoryId === MOCK_ANALYSIS_SUMMARY.repositoryId) {
-      return { ...MOCK_ANALYSIS_SUMMARY };
-    }
-    return {
-      ...MOCK_ANALYSIS_SUMMARY,
-      repositoryId,
-      repositoryName: `repo/${repositoryId}`,
-    };
+    return null;
   },
 
   /**
    * Mengambil daftar contributor beserta ringkasan metrik commit
    */
   async getContributors(repositoryId?: string): Promise<Contributor[]> {
+    const contribKey = getScopedStorageKey(STORAGE_KEYS.CONTRIBUTORS);
     // 1. Jika repositoryId spesifik diberikan, coba sinkronisasi dari repositoryService
     if (repositoryId && repositoryId !== 'all' && repositoryId !== 'ALL') {
-      const localContribs = getStorage<Contributor[]>(STORAGE_KEYS.CONTRIBUTORS, []);
+      const localContribs = getStorage<Contributor[]>(contribKey, []);
       const matched = localContribs.filter(
         (c) => c.repositoryId === repositoryId || c.repositoryId.toLowerCase() === repositoryId.toLowerCase()
       );
@@ -89,7 +82,7 @@ export const analysisService = {
       // Coba fetch repository detail dari backend agar contributor terisi
       try {
         await repositoryService.getRepositoryById(repositoryId);
-        const refreshed = getStorage<Contributor[]>(STORAGE_KEYS.CONTRIBUTORS, []);
+        const refreshed = getStorage<Contributor[]>(contribKey, []);
         const refreshedMatched = refreshed.filter(
           (c) => c.repositoryId === repositoryId || c.repositoryId.toLowerCase() === repositoryId.toLowerCase()
         );
@@ -106,10 +99,10 @@ export const analysisService = {
       const url = repositoryId && repositoryId !== 'all'
         ? `${API_BASE_URL}/api/contributors?repositoryId=${repositoryId}`
         : `${API_BASE_URL}/api/contributors`;
-      const response = await fetch(url);
+      const response = await fetch(url, { headers: getAuthHeaders() });
       if (response.ok) {
         const backendContribs = await response.json();
-        if (Array.isArray(backendContribs) && backendContribs.length > 0) {
+        if (Array.isArray(backendContribs)) {
           return backendContribs.map((c: any, idx: number) => {
             const shortId = `contrib-${idx + 1}`;
             const totalCommits = c.commits || c.total_commits || 0;
@@ -138,10 +131,10 @@ export const analysisService = {
       console.warn('Gagal fetch /api/contributors:', err);
     }
 
-    // 3. Fallback ke local storage & mock
-    const local = getStorage<Contributor[]>(STORAGE_KEYS.CONTRIBUTORS, MOCK_CONTRIBUTORS);
+    // 3. Fallback ke local storage khusus user ini (kosong [] jika belum ada)
+    const local = getStorage<Contributor[]>(contribKey, []);
     if (!repositoryId || repositoryId === 'all' || repositoryId === 'ALL') {
-      return local.length > 0 ? local : [...MOCK_CONTRIBUTORS];
+      return local;
     }
     return local.filter((c) => c.repositoryId === repositoryId);
   },
@@ -159,9 +152,10 @@ export const analysisService = {
    * Mengambil daftar commit dengan hasil klasifikasi YES/NO
    */
   async getCommits(repositoryId?: string, contributorId?: string): Promise<Commit[]> {
+    const commitKey = getScopedStorageKey(STORAGE_KEYS.COMMITS);
     // 1. Cek local storage terlebih dahulu jika ada repositoryId
     if (repositoryId && repositoryId !== 'all' && repositoryId !== 'ALL') {
-      const localCommits = getStorage<Commit[]>(STORAGE_KEYS.COMMITS, []);
+      const localCommits = getStorage<Commit[]>(commitKey, []);
       let matched = localCommits.filter(
         (c) => c.repositoryId === repositoryId || c.repositoryId.toLowerCase() === repositoryId.toLowerCase()
       );
@@ -170,7 +164,7 @@ export const analysisService = {
         // Coba sinkronisasi lewat getRepositoryById
         try {
           await repositoryService.getRepositoryById(repositoryId);
-          const refreshed = getStorage<Commit[]>(STORAGE_KEYS.COMMITS, []);
+          const refreshed = getStorage<Commit[]>(commitKey, []);
           matched = refreshed.filter(
             (c) => c.repositoryId === repositoryId || c.repositoryId.toLowerCase() === repositoryId.toLowerCase()
           );
@@ -192,10 +186,10 @@ export const analysisService = {
       const url = repositoryId && repositoryId !== 'all'
         ? `${API_BASE_URL}/api/commits?repositoryId=${repositoryId}`
         : `${API_BASE_URL}/api/commits`;
-      const response = await fetch(url);
+      const response = await fetch(url, { headers: getAuthHeaders() });
       if (response.ok) {
         const backendCommits = await response.json();
-        if (Array.isArray(backendCommits) && backendCommits.length > 0) {
+        if (Array.isArray(backendCommits)) {
           let list: Commit[] = backendCommits.map((cm: any, idx: number) => {
             const type = (cm.type || '').toLowerCase();
             const isYes =
@@ -238,8 +232,8 @@ export const analysisService = {
       console.warn('Gagal fetch /api/commits:', err);
     }
 
-    // 3. Fallback ke local storage & mock
-    let list = getStorage<Commit[]>(STORAGE_KEYS.COMMITS, MOCK_COMMITS);
+    // 3. Fallback ke local storage khusus user ini (kosong [] jika belum ada)
+    let list = getStorage<Commit[]>(commitKey, []);
     if (repositoryId && repositoryId !== 'all' && repositoryId !== 'ALL') {
       list = list.filter((c) => c.repositoryId === repositoryId);
     }
@@ -264,6 +258,7 @@ export const analysisService = {
   async getHistory(): Promise<AnalysisHistoryItem[]> {
     try {
       const repos = await repositoryService.getRepositories();
+      const userName = getCurrentUserName();
       if (repos && repos.length > 0) {
         return repos.map((repo) => ({
           id: repo.id,
@@ -276,13 +271,13 @@ export const analysisService = {
           completedAt: repo.lastAnalyzedAt || repo.createdAt,
           totalCommits: repo.stats?.totalCommits || 0,
           totalContributors: repo.stats?.totalContributors || 0,
-          triggeredBy: 'Dosen Pengampu',
+          triggeredBy: userName,
         }));
       }
     } catch (err) {
       console.warn('Gagal load riwayat dari repositoryService:', err);
     }
 
-    return [...MOCK_ANALYSIS_HISTORY];
+    return [];
   },
 };

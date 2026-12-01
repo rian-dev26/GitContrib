@@ -1,5 +1,4 @@
 import { Repository, Contributor, Commit } from '../types';
-import { MOCK_REPOSITORIES, MOCK_CONTRIBUTORS, MOCK_COMMITS } from '../mocks';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
@@ -8,6 +7,55 @@ const STORAGE_KEYS = {
   CONTRIBUTORS: 'gitcontrib_contributors',
   COMMITS: 'gitcontrib_commits',
 };
+
+export function getCurrentUserId(): string {
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      const raw = sessionStorage.getItem('gitcontrib-auth-session');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.id) return String(parsed.id);
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return 'anonymous';
+}
+
+export function getCurrentUserName(): string {
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      const raw = sessionStorage.getItem('gitcontrib-auth-session');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.name) return String(parsed.name);
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return 'Dosen Pengampu';
+}
+
+export function getScopedStorageKey(baseKey: string): string {
+  return `${baseKey}_${getCurrentUserId()}`;
+}
+
+export function getAuthHeaders(extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = { ...(extra || {}) };
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      const token = sessionStorage.getItem('gitcontrib-auth-token');
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return headers;
+}
 
 function getStorage<T>(key: string, fallback: T): T {
   try {
@@ -78,47 +126,40 @@ export const repositoryService = {
    * Mengambil daftar repository yang pernah dianalisis
    */
   async getRepositories(): Promise<Repository[]> {
-    // 1. Coba ambil dari backend FastAPI
+    const scopedKey = getScopedStorageKey(STORAGE_KEYS.REPOSITORIES);
+    // 1. Coba ambil dari backend FastAPI (terfilter per user yang sedang login)
     try {
-      const response = await fetch(`${API_BASE_URL}/api/repositories`);
+      const response = await fetch(`${API_BASE_URL}/api/repositories`, {
+        headers: getAuthHeaders(),
+      });
       if (response.ok) {
         const backendRepos: Repository[] = await response.json();
-        if (Array.isArray(backendRepos) && backendRepos.length > 0) {
-          // Sinkronisasi memori & localStorage
-          const localStored = getStorage<Repository[]>(STORAGE_KEYS.REPOSITORIES, []);
-          const mergedMap = new Map<string, Repository>();
-          // Masukkan local dulu, lalu timpa dengan data backend terbaru
-          localStored.forEach((r) => mergedMap.set(r.id, r));
-          MOCK_REPOSITORIES.forEach((r) => mergedMap.set(r.id, r));
-          backendRepos.forEach((r) => mergedMap.set(r.id, r));
-          const merged = Array.from(mergedMap.values());
-          setStorage(STORAGE_KEYS.REPOSITORIES, merged);
-          return merged;
+        if (Array.isArray(backendRepos)) {
+          setStorage(scopedKey, backendRepos);
+          return backendRepos;
         }
       }
     } catch (err) {
       console.warn('Backend /api/repositories tidak dapat dihubungi, fallback ke local storage:', err);
     }
 
-    // 2. Fallback ke localStorage & MOCK
-    const local = getStorage<Repository[]>(STORAGE_KEYS.REPOSITORIES, []);
-    if (local.length > 0) {
-      return local;
-    }
-    return [...MOCK_REPOSITORIES];
+    // 2. Fallback ke localStorage khusus user ini (kosong [] jika belum pernah analisis)
+    return getStorage<Repository[]>(scopedKey, []);
   },
 
   /**
    * Mengambil detail repository berdasarkan ID
    */
   async getRepositoryById(id: string): Promise<Repository | null> {
-    // 1. Cek memory / localStorage
-    const local = getStorage<Repository[]>(STORAGE_KEYS.REPOSITORIES, MOCK_REPOSITORIES);
+    const scopedKey = getScopedStorageKey(STORAGE_KEYS.REPOSITORIES);
+    const local = getStorage<Repository[]>(scopedKey, []);
     const existing = local.find((r) => r.id === id || r.name.toLowerCase() === id.toLowerCase());
     
-    // 2. Selalu coba sync detail terbaru dari backend jika id valid
+    // Selalu coba sync detail terbaru dari backend jika id valid
     try {
-      const response = await fetch(`${API_BASE_URL}/api/repositories/${id}`);
+      const response = await fetch(`${API_BASE_URL}/api/repositories/${id}`, {
+        headers: getAuthHeaders(),
+      });
       if (response.ok) {
         const data = await response.json();
         const repo: Repository = {
@@ -238,26 +279,16 @@ export const repositoryService = {
       });
     });
 
-    // Simpan ke localStorage
-    const storedContribs = getStorage<Contributor[]>(STORAGE_KEYS.CONTRIBUTORS, []);
+    // Simpan ke localStorage khusus user ini
+    const contribKey = getScopedStorageKey(STORAGE_KEYS.CONTRIBUTORS);
+    const storedContribs = getStorage<Contributor[]>(contribKey, []);
     const otherContribs = storedContribs.filter((c) => c.repositoryId !== repoId);
-    setStorage(STORAGE_KEYS.CONTRIBUTORS, [...formattedContributors, ...otherContribs]);
+    setStorage(contribKey, [...formattedContributors, ...otherContribs]);
 
-    const storedCommits = getStorage<Commit[]>(STORAGE_KEYS.COMMITS, []);
+    const commitKey = getScopedStorageKey(STORAGE_KEYS.COMMITS);
+    const storedCommits = getStorage<Commit[]>(commitKey, []);
     const otherCommits = storedCommits.filter((c) => c.repositoryId !== repoId);
-    setStorage(STORAGE_KEYS.COMMITS, [...formattedCommits, ...otherCommits]);
-
-    // Update in-memory mocks
-    formattedContributors.forEach((c) => {
-      if (!MOCK_CONTRIBUTORS.some((mc) => mc.id === c.id && mc.repositoryId === c.repositoryId)) {
-        MOCK_CONTRIBUTORS.unshift(c);
-      }
-    });
-    formattedCommits.forEach((cm) => {
-      if (!MOCK_COMMITS.some((mcm) => mcm.id === cm.id)) {
-        MOCK_COMMITS.unshift(cm);
-      }
-    });
+    setStorage(commitKey, [...formattedCommits, ...otherCommits]);
   },
 
   /**
@@ -267,7 +298,7 @@ export const repositoryService = {
   async startAnalysis(repoUrl: string, limit: number = 0): Promise<AnalysisJobResponse> {
     const response = await fetch(`${API_BASE_URL}/api/analyze`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ repo_url: repoUrl, limit }),
     });
 
@@ -429,10 +460,10 @@ export const repositoryService = {
       analysisResult.commits || []
     );
 
-    // Simpan repo ke local storage & in-memory
-    MOCK_REPOSITORIES.unshift(newRepo);
-    const stored = getStorage<Repository[]>(STORAGE_KEYS.REPOSITORIES, []);
-    setStorage(STORAGE_KEYS.REPOSITORIES, [newRepo, ...stored.filter((r) => r.id !== newRepo.id)]);
+    // Simpan repo ke local storage khusus user ini
+    const scopedKey = getScopedStorageKey(STORAGE_KEYS.REPOSITORIES);
+    const stored = getStorage<Repository[]>(scopedKey, []);
+    setStorage(scopedKey, [newRepo, ...stored.filter((r) => r.id !== newRepo.id)]);
 
     return newRepo;
   },
@@ -486,9 +517,9 @@ export const repositoryService = {
       },
     };
 
-    MOCK_REPOSITORIES.unshift(newRepo);
-    const stored = getStorage<Repository[]>(STORAGE_KEYS.REPOSITORIES, []);
-    setStorage(STORAGE_KEYS.REPOSITORIES, [newRepo, ...stored]);
+    const scopedKey = getScopedStorageKey(STORAGE_KEYS.REPOSITORIES);
+    const stored = getStorage<Repository[]>(scopedKey, []);
+    setStorage(scopedKey, [newRepo, ...stored]);
     return newRepo;
   },
 };

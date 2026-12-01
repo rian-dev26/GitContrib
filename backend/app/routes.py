@@ -12,7 +12,8 @@ from datetime import datetime
 
 from app.schemas import AnalyzeRepoRequest, AnalysisJobResponse
 from app.database import get_db
-from app.models import AnalysisJob, AnalysisResult, Contributor, Commit
+from app.models import AnalysisJob, AnalysisResult, Contributor, Commit, User
+from app.routes_auth import get_optional_current_user
 from app.extraction import analyze_repo
 
 logger = logging.getLogger(__name__)
@@ -24,11 +25,16 @@ async def analyze(
     req: AnalyzeRepoRequest,
     bg: BackgroundTasks,
     db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user),
 ):
     """Start analysis job."""
     job_id = str(uuid.uuid4())
-    job = AnalysisJob(job_id=job_id, repo_url=req.repo_url, 
-                     repo_name=req.repo_url.split("/")[-1].replace(".git", ""))
+    job = AnalysisJob(
+        job_id=job_id,
+        user_id=current_user.id if current_user else None,
+        repo_url=req.repo_url,
+        repo_name=req.repo_url.split("/")[-1].replace(".git", ""),
+    )
     db.add(job)
     db.commit()
     
@@ -91,9 +97,15 @@ async def results(job_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/repositories")
-async def list_repositories(db: Session = Depends(get_db)):
-    """List all analyzed repositories from database."""
-    results = db.query(AnalysisResult).order_by(AnalysisResult.created_at.desc()).all()
+async def list_repositories(
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user),
+):
+    """List analyzed repositories from database, scoped to current user when authenticated."""
+    query = db.query(AnalysisResult)
+    if current_user:
+        query = query.filter(AnalysisResult.user_id == current_user.id)
+    results = query.order_by(AnalysisResult.created_at.desc()).all()
     repos = []
     seen = set()
     for r in results:
@@ -120,19 +132,24 @@ async def list_repositories(db: Session = Depends(get_db)):
 
 
 @router.get("/repositories/{repo_id}")
-async def get_repository_detail(repo_id: str, db: Session = Depends(get_db)):
+async def get_repository_detail(
+    repo_id: str,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user),
+):
     """Get single repository with full contributors and commits."""
     clean_id = repo_id.replace("job-", "")
-    res = db.query(AnalysisResult).filter(
+    query = db.query(AnalysisResult).filter(
         (AnalysisResult.job_id == clean_id) | 
         (AnalysisResult.result_id == clean_id) | 
         (AnalysisResult.repo_name == repo_id)
-    ).order_by(AnalysisResult.created_at.desc()).first()
+    )
+    if current_user:
+        query = query.filter(AnalysisResult.user_id == current_user.id)
+    res = query.order_by(AnalysisResult.created_at.desc()).first()
     
     if not res:
-        res = db.query(AnalysisResult).order_by(AnalysisResult.created_at.desc()).first()
-        if not res:
-            raise HTTPException(status_code=404, detail="Repository not found")
+        raise HTTPException(status_code=404, detail="Repository not found")
     
     job = db.query(AnalysisJob).filter(AnalysisJob.job_id == res.job_id).first()
     contribs = db.query(Contributor).filter(Contributor.result_id == res.result_id).all()
@@ -171,19 +188,36 @@ async def get_repository_detail(repo_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/contributors")
-async def list_contributors(repositoryId: Optional[str] = Query(None), db: Session = Depends(get_db)):
-    """List contributors, optionally filtered by repositoryId (job-UUID or result_id)."""
+async def list_contributors(
+    repositoryId: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user),
+):
+    """List contributors, optionally filtered by repositoryId (job-UUID or result_id) and scoped to current user."""
     clean_id = (repositoryId or "").replace("job-", "")
     
     query = db.query(Contributor)
+    if current_user:
+        user_result_ids = [
+            r.result_id for r in db.query(AnalysisResult.result_id).filter(AnalysisResult.user_id == current_user.id).all()
+        ]
+        if not user_result_ids:
+            return []
+        query = query.filter(Contributor.result_id.in_(user_result_ids))
+
     if clean_id:
-        res = db.query(AnalysisResult).filter(
+        res_query = db.query(AnalysisResult).filter(
             (AnalysisResult.job_id == clean_id) | 
             (AnalysisResult.result_id == clean_id) |
             (AnalysisResult.repo_name == clean_id)
-        ).first()
+        )
+        if current_user:
+            res_query = res_query.filter(AnalysisResult.user_id == current_user.id)
+        res = res_query.first()
         if res:
             query = query.filter(Contributor.result_id == res.result_id)
+        elif current_user:
+            return []
             
     contribs = query.all()
     return [{
@@ -198,19 +232,36 @@ async def list_contributors(repositoryId: Optional[str] = Query(None), db: Sessi
 
 
 @router.get("/commits")
-async def list_commits(repositoryId: Optional[str] = Query(None), db: Session = Depends(get_db)):
-    """List commits, optionally filtered by repositoryId."""
+async def list_commits(
+    repositoryId: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user),
+):
+    """List commits, optionally filtered by repositoryId and scoped to current user."""
     clean_id = (repositoryId or "").replace("job-", "")
     
     query = db.query(Commit)
+    if current_user:
+        user_result_ids = [
+            r.result_id for r in db.query(AnalysisResult.result_id).filter(AnalysisResult.user_id == current_user.id).all()
+        ]
+        if not user_result_ids:
+            return []
+        query = query.filter(Commit.result_id.in_(user_result_ids))
+
     if clean_id:
-        res = db.query(AnalysisResult).filter(
+        res_query = db.query(AnalysisResult).filter(
             (AnalysisResult.job_id == clean_id) | 
             (AnalysisResult.result_id == clean_id) |
             (AnalysisResult.repo_name == clean_id)
-        ).first()
+        )
+        if current_user:
+            res_query = res_query.filter(AnalysisResult.user_id == current_user.id)
+        res = res_query.first()
         if res:
             query = query.filter(Commit.result_id == res.result_id)
+        elif current_user:
+            return []
             
     commits = query.order_by(Commit.created_at.desc()).limit(200).all()
     return [{
@@ -244,9 +295,15 @@ def _analyze_bg(job_id: str, url: str, limit: int):
             db.commit()
             
             rid = str(uuid.uuid4())
-            result = AnalysisResult(result_id=rid, job_id=job_id, repo_name=job.repo_name,
-                                   n_commits=data["n_commits"], n_contributors=data["n_contributors"],
-                                   summary={"date": str(datetime.now())})
+            result = AnalysisResult(
+                result_id=rid,
+                job_id=job_id,
+                user_id=job.user_id,
+                repo_name=job.repo_name,
+                n_commits=data["n_commits"],
+                n_contributors=data["n_contributors"],
+                summary={"date": str(datetime.now())},
+            )
             db.add(result)
             
             for c in data["contributors"][:50]:

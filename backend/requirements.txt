@@ -11,3 +11,7 @@ pandas
 numpy
 scikit-learn
 joblib
+pymysql
+cryptography
+bcrypt
+requests

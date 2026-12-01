@@ -7,7 +7,6 @@ import {
   Mail,
   Lock,
   AlertCircle,
-  GitBranch,
   Loader2,
   HelpCircle,
   X,
@@ -16,6 +15,29 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { cn } from '../../utils/cn';
 import gitContribLogo from '../../assets/Git Contrib Logo.png';
+
+const GOOGLE_CLIENT_ID =
+  import.meta.env.VITE_GOOGLE_CLIENT_ID ||
+  '317705711877-nt8oc76b799ok9qt9a6n22maupqfqfnc.apps.googleusercontent.com';
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        oauth2?: {
+          initTokenClient: (config: {
+            client_id: string;
+            scope: string;
+            callback: (response: { access_token?: string; error?: string }) => void;
+            error_callback?: (error: { type?: string; message?: string }) => void;
+          }) => {
+            requestAccessToken: (overrideConfig?: { prompt?: string }) => void;
+          };
+        };
+      };
+    };
+  }
+}
 
 // ─── Validation ───────────────────────────────────────────────────────────────
 
@@ -37,7 +59,7 @@ function validatePassword(password: string): string | null {
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, isLoading, isAuthenticated } = useAuth();
+  const { login, loginWithGoogle, isLoading, isAuthenticated } = useAuth();
   const emailId = useId();
   const passwordId = useId();
 
@@ -55,6 +77,8 @@ export function LoginPage() {
   const [touched, setTouched] = useState({ email: false, password: false });
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [emailLoading, setEmailLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const emailError = (touched.email || submitted) ? validateEmail(email) : null;
   const passwordError = (touched.password || submitted) ? validatePassword(password) : null;
@@ -69,11 +93,79 @@ export function LoginPage() {
 
     if (!isFormValid) return;
 
-    const result = await login(email, password);
-    if (result.success) {
-      navigate(from, { replace: true });
-    } else {
-      setServerError(result.error ?? 'Login gagal. Coba lagi.');
+    setEmailLoading(true);
+    try {
+      const result = await login(email, password);
+      if (result.success) {
+        navigate(from, { replace: true });
+      } else {
+        setServerError(result.error ?? 'Login gagal. Coba lagi.');
+      }
+    } finally {
+      setEmailLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = () => {
+    setServerError(null);
+    const oauth2 = window.google?.accounts?.oauth2;
+    if (!oauth2) {
+      setServerError('Layanan Google Sign-In belum termuat. Periksa koneksi internet Anda lalu coba lagi.');
+      return;
+    }
+
+    setGoogleLoading(true);
+    let settled = false;
+    let callbackStarted = false;
+
+    const finishLoading = () => {
+      if (!settled) {
+        settled = true;
+        setGoogleLoading(false);
+        window.removeEventListener('focus', onWindowFocus);
+      }
+    };
+
+    // Safeguard: hanya reset jika popup ditutup sebelum Google mengirim callback
+    const onWindowFocus = () => {
+      setTimeout(() => {
+        if (!settled && !callbackStarted) {
+          finishLoading();
+        }
+      }, 2500);
+    };
+    window.addEventListener('focus', onWindowFocus);
+
+    try {
+      const tokenClient = oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: 'openid email profile',
+        callback: async (tokenResponse) => {
+          callbackStarted = true;
+          try {
+            if (tokenResponse.error || !tokenResponse.access_token) {
+              setServerError('Autentikasi Google dibatalkan atau gagal.');
+              return;
+            }
+            const result = await loginWithGoogle(tokenResponse.access_token);
+            if (result.success) {
+              navigate(from, { replace: true });
+            } else {
+              setServerError(result.error ?? 'Login Google gagal. Coba lagi.');
+            }
+          } finally {
+            finishLoading();
+          }
+        },
+        error_callback: () => {
+          finishLoading();
+          setServerError('Popup login Google ditutup atau diblokir browser.');
+        },
+      });
+      tokenClient.requestAccessToken({ prompt: 'select_account' });
+    } catch {
+      finishLoading();
+      setServerError('Gagal memulai proses login Google.');
     }
   };
 
@@ -195,7 +287,7 @@ export function LoginPage() {
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={isLoading || emailLoading || googleLoading}
             className={cn(
               'w-full flex items-center justify-center gap-2 py-3 px-5 rounded-xl text-sm font-semibold cursor-pointer',
               'bg-gradient-to-r from-indigo-600 via-indigo-500 to-blue-600 text-white shadow-lg shadow-indigo-600/30 border-t border-white/20',
@@ -205,7 +297,7 @@ export function LoginPage() {
               'mt-4'
             )}
           >
-            {isLoading ? (
+            {emailLoading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
                 <span>Memverifikasi...</span>
@@ -218,6 +310,56 @@ export function LoginPage() {
             )}
           </button>
         </form>
+
+        {/* Divider */}
+        <div className="my-4 flex items-center gap-3">
+          <div className="h-px flex-1 bg-white/15" />
+          <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">atau</span>
+          <div className="h-px flex-1 bg-white/15" />
+        </div>
+
+        {/* Continue with Google Button */}
+        <button
+          type="button"
+          onClick={handleGoogleLogin}
+          disabled={isLoading || googleLoading}
+          className={cn(
+            'w-full flex items-center justify-center gap-2.5 py-3 px-5 rounded-xl text-sm font-semibold cursor-pointer',
+            'bg-white text-slate-800 shadow-md border border-white/80',
+            'hover:bg-slate-100 active:scale-[0.99] transition-all duration-150',
+            'focus:outline-none focus:ring-2 focus:ring-white/60',
+            'disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100'
+          )}
+        >
+          {googleLoading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin text-slate-700" />
+              <span>Menghubungkan ke Google...</span>
+            </>
+          ) : (
+            <>
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                />
+              </svg>
+              <span>Continue with Google</span>
+            </>
+          )}
+        </button>
 
         {/* Footer Security Note */}
         <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">

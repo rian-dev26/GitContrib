@@ -2,10 +2,12 @@ import { Outlet } from 'react-router-dom';
 import { Sidebar } from '../components/layout/Sidebar';
 import { AppHeader } from '../components/layout/AppHeader';
 import { LayoutProvider } from '../contexts/LayoutContext';
+import { DefaultPasswordWarningModal } from '../components/common/DefaultPasswordWarningModal';
 
 export function AppLayout() {
   return (
     <LayoutProvider>
+      <DefaultPasswordWarningModal />
       {/* Root Layout Container - Fixed viewport height, no global document scroll */}
       <div className="flex h-screen w-full overflow-hidden bg-app-bg text-app-text-primary transition-colors duration-150">
         {/* Sidebar Navigasi - Berdiri sendiri, fixed/statis di sisi kiri */}

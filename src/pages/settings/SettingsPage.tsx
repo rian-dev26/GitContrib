@@ -87,11 +87,60 @@ function AlertBanner({ type, message }: AlertBannerProps) {
   );
 }
 
+interface PasswordInputProps {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  show: boolean;
+  onToggleShow: () => void;
+  placeholder?: string;
+  helperText?: string;
+}
+
+function PasswordInput({
+  id,
+  label,
+  value,
+  onChange,
+  show,
+  onToggleShow,
+  placeholder,
+  helperText,
+}: PasswordInputProps) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-xs font-semibold text-app-text-primary">
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          type={show ? 'text' : 'password'}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className="w-full pl-3 pr-10 py-2.5 text-sm rounded-lg border border-app-border bg-app-secondary/50 text-app-text-primary placeholder:text-app-text-secondary/50 focus:outline-none focus:ring-2 focus:ring-app-accent-primary/30 focus:border-app-accent-primary/60 transition-all duration-150"
+        />
+        <button
+          type="button"
+          onClick={onToggleShow}
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-app-text-secondary hover:text-app-text-primary transition-colors"
+          aria-label={show ? 'Sembunyikan' : 'Tampilkan'}
+        >
+          {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+        </button>
+      </div>
+      {helperText && <p className="text-[11px] text-app-text-secondary">{helperText}</p>}
+    </div>
+  );
+}
+
 // ─── SettingsPage ─────────────────────────────────────────────────────────────
 
 export function SettingsPage() {
   const navigate = useNavigate();
-  const { user, updateProfile, logout } = useAuth();
+  const { user, updateProfile, changePassword, logout } = useAuth();
   const { theme, setTheme } = useTheme();
 
   // ── Profile Edit State ─────────────────────────────────────────────────────
@@ -142,7 +191,6 @@ export function SettingsPage() {
   const handleChangePassword = useCallback(async () => {
     setPwSaving(true);
     setPwAlert(null);
-    await new Promise((r) => setTimeout(r, 900));
 
     if (!pwCurrent) {
       setPwSaving(false);
@@ -160,14 +208,20 @@ export function SettingsPage() {
       return;
     }
 
-    // Simulasi — selalu berhasil jika validasi lulus
+    const result = await changePassword(pwCurrent, pwNew);
     setPwSaving(false);
+
+    if (!result.success) {
+      setPwAlert({ type: 'error', message: result.error || 'Gagal mengubah kata sandi.' });
+      return;
+    }
+
     setPwCurrent('');
     setPwNew('');
     setPwConfirm('');
-    setPwAlert({ type: 'success', message: 'Kata sandi berhasil diubah (simulasi).' });
+    setPwAlert({ type: 'success', message: result.message || 'Kata sandi berhasil diperbarui.' });
     setTimeout(() => setPwAlert(null), 5000);
-  }, [pwCurrent, pwNew, pwConfirm]);
+  }, [pwCurrent, pwNew, pwConfirm, changePassword]);
 
   const handleLogout = useCallback(async () => {
     setLoggingOut(true);
@@ -175,53 +229,6 @@ export function SettingsPage() {
     logout();
     navigate('/login', { replace: true });
   }, [logout, navigate]);
-
-  // ── Password Field Helper ───────────────────────────────────────────────────
-
-  const PasswordInput = ({
-    id,
-    label,
-    value,
-    onChange,
-    show,
-    onToggleShow,
-    placeholder,
-    helperText,
-  }: {
-    id: string;
-    label: string;
-    value: string;
-    onChange: (v: string) => void;
-    show: boolean;
-    onToggleShow: () => void;
-    placeholder?: string;
-    helperText?: string;
-  }) => (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-xs font-semibold text-app-text-primary">
-        {label}
-      </label>
-      <div className="relative">
-        <input
-          id={id}
-          type={show ? 'text' : 'password'}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          className="w-full pl-3 pr-10 py-2.5 text-sm rounded-lg border border-app-border bg-app-secondary/50 text-app-text-primary placeholder:text-app-text-secondary/50 focus:outline-none focus:ring-2 focus:ring-app-accent-primary/30 focus:border-app-accent-primary/60 transition-all duration-150"
-        />
-        <button
-          type="button"
-          onClick={onToggleShow}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-app-text-secondary hover:text-app-text-primary transition-colors"
-          aria-label={show ? 'Sembunyikan' : 'Tampilkan'}
-        >
-          {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-        </button>
-      </div>
-      {helperText && <p className="text-[11px] text-app-text-secondary">{helperText}</p>}
-    </div>
-  );
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
@@ -331,15 +338,17 @@ export function SettingsPage() {
       <SectionCard
         icon={<Lock className="w-5 h-5 text-app-accent-primary" />}
         title="Keamanan Akun"
-        description="Ubah kata sandi akun Anda. Simulasi — tidak ada backend aktif."
+        description="Perbarui kata sandi akun Anda yang tersimpan di database."
       >
         <div className="space-y-4">
-          <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/25 flex items-start gap-2 text-[11px] text-amber-400">
-            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>
-              Ini adalah simulasi perubahan kata sandi. Validasi dilakukan secara lokal dan tidak mengubah data nyata.
-            </span>
-          </div>
+          {user?.needsPasswordChange && (
+            <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/25 flex items-start gap-2 text-[11px] text-amber-400">
+              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                Kata sandi akun Anda masih menggunakan nilai default (sama dengan email Anda: <strong>{user.email}</strong>). Masukkan email Anda pada kolom Kata Sandi Saat Ini, lalu buat kata sandi baru.
+              </span>
+            </div>
+          )}
 
           <div className="grid gap-4">
             <PasswordInput

@@ -12,6 +12,7 @@ class AnalysisJob(Base):
     __tablename__ = "analysis_jobs"
     
     job_id = Column(String(50), primary_key=True)
+    user_id = Column(String(64), nullable=True)
     repo_url = Column(String(500), nullable=False)
     repo_name = Column(String(255), nullable=False)
     status = Column(String(20), default="pending")  # pending, processing, completed, failed
@@ -28,6 +29,7 @@ class AnalysisResult(Base):
     
     result_id = Column(String(50), primary_key=True)
     job_id = Column(String(50), nullable=False)  # Foreign key
+    user_id = Column(String(64), nullable=True)
     repo_name = Column(String(255), nullable=False)
     n_commits = Column(Integer)
     n_contributors = Column(Integer)
@@ -82,3 +84,35 @@ class Commit(Base):
     commit_date = Column(DateTime)
     
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class User(Base):
+    """User model for authentication and profiles."""
+    __tablename__ = "users"
+
+    id = Column(String(64), primary_key=True)
+    name = Column(String(255), nullable=False)
+    email = Column(String(255), unique=True, nullable=False)
+    password_hash = Column(String(255), nullable=False)
+    role = Column(String(20), default="dosen")
+    status = Column(String(20), default="active")
+    company = Column(String(255), default="Departemen Akademik")
+    avatar_url = Column(String(1000), nullable=True)
+    provider = Column(String(32), default="email")
+    registered_at = Column(DateTime, default=datetime.utcnow)
+    last_login = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class AuditLog(Base):
+    """Store audit log entries."""
+    __tablename__ = "audit_logs"
+
+    id = Column(String(64), primary_key=True)
+    user_email = Column(String(255), nullable=False)
+    user_name = Column(String(255), nullable=False)
+    role = Column(String(20), nullable=False)
+    activity = Column(String(255), nullable=False)
+    target = Column(String(255), nullable=False)
+    ip_address = Column(String(64), default="127.0.0.1")
+    timestamp = Column(DateTime, default=datetime.utcnow)
+
