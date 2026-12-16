@@ -97,7 +97,7 @@ def format_result(commits_df, contrib_features, commit_features, identity_map):
         "n_commits": len(commits_df),
         "n_contributors": len(contributors),
         "contributors": contributors,
-        "commits": commits[:100],
+        "commits": commits,
         "cluster_dist": contrib_features["cluster"].value_counts().to_dict(),
         "type_dist": commit_features["predicted_type"].value_counts().to_dict(),
     }

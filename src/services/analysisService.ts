@@ -106,17 +106,18 @@ export const analysisService = {
           return backendContribs.map((c: any, idx: number) => {
             const shortId = `contrib-${idx + 1}`;
             const totalCommits = c.commits || c.total_commits || 0;
-            const yesCount = Math.round(totalCommits * 0.75);
+            const yesCount = typeof c.yes_count === 'number' ? c.yes_count : Math.round(totalCommits * 0.75);
+            const noCount = typeof c.no_count === 'number' ? c.no_count : Math.max(0, totalCommits - yesCount);
             return {
               id: shortId,
               name: c.name || c.author_id,
               username: c.author_id,
               email: `${c.author_id}@github.com`,
-              repositoryId: repositoryId || 'repo',
+              repositoryId: c.repositoryId || repositoryId || 'repo',
               metrics: {
                 totalCommits,
                 classifiedYesCount: yesCount,
-                classifiedNoCount: Math.max(0, totalCommits - yesCount),
+                classifiedNoCount: noCount,
                 yesRatio: totalCommits > 0 ? yesCount / totalCommits : 0.75,
                 firstCommitDate: new Date(Date.now() - 30 * 86400000).toISOString(),
                 lastCommitDate: new Date().toISOString(),

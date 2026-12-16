@@ -96,22 +96,30 @@ async def results(job_id: str, db: Session = Depends(get_db)):
     }
 
 
+def _get_latest_results(db: Session, user_id: Optional[str]) -> List[AnalysisResult]:
+    """Return only the latest AnalysisResult per repo_name (scoped to user_id if provided)."""
+    query = db.query(AnalysisResult)
+    if user_id:
+        query = query.filter(AnalysisResult.user_id == user_id)
+    all_results = query.order_by(AnalysisResult.created_at.desc()).all()
+    latest = []
+    seen = set()
+    for r in all_results:
+        if r.repo_name not in seen:
+            seen.add(r.repo_name)
+            latest.append(r)
+    return latest
+
+
 @router.get("/repositories")
 async def list_repositories(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
     """List analyzed repositories from database, scoped to current user when authenticated."""
-    query = db.query(AnalysisResult)
-    if current_user:
-        query = query.filter(AnalysisResult.user_id == current_user.id)
-    results = query.order_by(AnalysisResult.created_at.desc()).all()
+    results = _get_latest_results(db, current_user.id if current_user else None)
     repos = []
-    seen = set()
     for r in results:
-        if r.repo_name in seen:
-            continue
-        seen.add(r.repo_name)
         job = db.query(AnalysisJob).filter(AnalysisJob.job_id == r.job_id).first()
         repos.append({
             "id": f"job-{r.job_id}",
@@ -193,42 +201,73 @@ async def list_contributors(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
-    """List contributors, optionally filtered by repositoryId (job-UUID or result_id) and scoped to current user."""
+    """List contributors, optionally filtered by repositoryId (job-UUID or result_id) and scoped to current user's latest analysis per repo."""
     clean_id = (repositoryId or "").replace("job-", "")
-    
-    query = db.query(Contributor)
-    if current_user:
-        user_result_ids = [
-            r.result_id for r in db.query(AnalysisResult.result_id).filter(AnalysisResult.user_id == current_user.id).all()
-        ]
-        if not user_result_ids:
-            return []
-        query = query.filter(Contributor.result_id.in_(user_result_ids))
+    user_id = current_user.id if current_user else None
 
-    if clean_id:
+    if clean_id and clean_id.lower() != "all":
         res_query = db.query(AnalysisResult).filter(
-            (AnalysisResult.job_id == clean_id) | 
+            (AnalysisResult.job_id == clean_id) |
             (AnalysisResult.result_id == clean_id) |
             (AnalysisResult.repo_name == clean_id)
         )
-        if current_user:
-            res_query = res_query.filter(AnalysisResult.user_id == current_user.id)
-        res = res_query.first()
-        if res:
-            query = query.filter(Contributor.result_id == res.result_id)
-        elif current_user:
+        if user_id:
+            res_query = res_query.filter(AnalysisResult.user_id == user_id)
+        res = res_query.order_by(AnalysisResult.created_at.desc()).first()
+        if not res:
             return []
-            
-    contribs = query.all()
-    return [{
-        "id": c.contributor_id,
-        "author_id": c.author_id,
-        "name": c.name or c.author_id,
-        "cluster": c.cluster,
-        "commits": c.total_commits,
-        "lines_added": c.lines_added or 0,
-        "lines_deleted": c.lines_deleted or 0,
-    } for c in contribs]
+        target_results = [res]
+    else:
+        target_results = _get_latest_results(db, user_id)
+        if not target_results:
+            return []
+
+    target_result_ids = [r.result_id for r in target_results]
+    repo_by_result = {r.result_id: f"job-{r.job_id}" for r in target_results}
+
+    contribs = db.query(Contributor).filter(Contributor.result_id.in_(target_result_ids)).all()
+    commits = db.query(Commit).filter(Commit.result_id.in_(target_result_ids)).all()
+
+    yes_types = {"feat", "fix", "refactor", "test", "perf"}
+    no_only_types = {"chore", "style", "docs"}
+
+    # Aggregate YES/NO per (result_id, author_name_lower)
+    counts_by_author = {}
+    for cm in commits:
+        key = (cm.result_id, (cm.author_name or "").strip().lower())
+        t = (cm.predicted_type or "").lower()
+        is_yes = (t in yes_types) or (t not in no_only_types)
+        entry = counts_by_author.setdefault(key, {"yes": 0, "no": 0})
+        if is_yes:
+            entry["yes"] += 1
+        else:
+            entry["no"] += 1
+
+    output = []
+    for c in contribs:
+        name = c.name or c.author_id
+        total = c.total_commits or 0
+        stat = counts_by_author.get((c.result_id, (name or "").strip().lower()))
+        if stat and (stat["yes"] + stat["no"]) > 0:
+            sample_total = stat["yes"] + stat["no"]
+            yes_count = stat["yes"] if sample_total == total else round(total * (stat["yes"] / sample_total))
+        else:
+            yes_count = round(total * 0.75)
+        no_count = max(0, total - yes_count)
+
+        output.append({
+            "id": c.contributor_id,
+            "author_id": c.author_id,
+            "name": name,
+            "repositoryId": repo_by_result.get(c.result_id, "repo"),
+            "cluster": c.cluster,
+            "commits": total,
+            "yes_count": yes_count,
+            "no_count": no_count,
+            "lines_added": c.lines_added or 0,
+            "lines_deleted": c.lines_deleted or 0,
+        })
+    return output
 
 
 @router.get("/commits")
@@ -237,33 +276,35 @@ async def list_commits(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
-    """List commits, optionally filtered by repositoryId and scoped to current user."""
+    """List commits, optionally filtered by repositoryId and scoped to current user's latest analysis per repo."""
     clean_id = (repositoryId or "").replace("job-", "")
-    
-    query = db.query(Commit)
-    if current_user:
-        user_result_ids = [
-            r.result_id for r in db.query(AnalysisResult.result_id).filter(AnalysisResult.user_id == current_user.id).all()
-        ]
-        if not user_result_ids:
-            return []
-        query = query.filter(Commit.result_id.in_(user_result_ids))
+    user_id = current_user.id if current_user else None
 
-    if clean_id:
+    if clean_id and clean_id.lower() != "all":
         res_query = db.query(AnalysisResult).filter(
-            (AnalysisResult.job_id == clean_id) | 
+            (AnalysisResult.job_id == clean_id) |
             (AnalysisResult.result_id == clean_id) |
             (AnalysisResult.repo_name == clean_id)
         )
-        if current_user:
-            res_query = res_query.filter(AnalysisResult.user_id == current_user.id)
-        res = res_query.first()
-        if res:
-            query = query.filter(Commit.result_id == res.result_id)
-        elif current_user:
+        if user_id:
+            res_query = res_query.filter(AnalysisResult.user_id == user_id)
+        res = res_query.order_by(AnalysisResult.created_at.desc()).first()
+        if not res:
             return []
-            
-    commits = query.order_by(Commit.created_at.desc()).limit(200).all()
+        target_result_ids = [res.result_id]
+    else:
+        latest_results = _get_latest_results(db, user_id)
+        if not latest_results:
+            return []
+        target_result_ids = [r.result_id for r in latest_results]
+
+    commits = (
+        db.query(Commit)
+        .filter(Commit.result_id.in_(target_result_ids))
+        .order_by(Commit.created_at.desc())
+        .limit(2000)
+        .all()
+    )
     return [{
         "sha": c.sha,
         "message": c.message_subject or "",
@@ -306,7 +347,7 @@ def _analyze_bg(job_id: str, url: str, limit: int):
             )
             db.add(result)
             
-            for c in data["contributors"][:50]:
+            for c in data["contributors"]:
                 db.add(Contributor(
                     contributor_id=f"{rid}_{c['author_id']}",
                     result_id=rid,
@@ -319,7 +360,7 @@ def _analyze_bg(job_id: str, url: str, limit: int):
                     active_days=c.get("active_days", 0),
                 ))
             
-            for cm in data["commits"][:100]:
+            for cm in data["commits"]:
                 db.add(Commit(
                     commit_id=f"{rid}_{cm['sha']}",
                     result_id=rid,

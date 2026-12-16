@@ -279,6 +279,20 @@ export const repositoryService = {
       });
     });
 
+    // Hitung rasio YES/NO aktual per kontributor dari commit yang terklasifikasi
+    formattedContributors.forEach((contrib) => {
+      const contribCommits = formattedCommits.filter((cm) => cm.contributorId === contrib.id);
+      if (contribCommits.length > 0) {
+        const sampleYes = contribCommits.filter((cm) => cm.classification?.label === 'YES').length;
+        const ratio = sampleYes / contribCommits.length;
+        const total = contrib.metrics.totalCommits || contribCommits.length;
+        const yesCount = contribCommits.length === total ? sampleYes : Math.round(total * ratio);
+        contrib.metrics.classifiedYesCount = yesCount;
+        contrib.metrics.classifiedNoCount = Math.max(0, total - yesCount);
+        contrib.metrics.yesRatio = total > 0 ? yesCount / total : ratio;
+      }
+    });
+
     // Simpan ke localStorage khusus user ini
     const contribKey = getScopedStorageKey(STORAGE_KEYS.CONTRIBUTORS);
     const storedContribs = getStorage<Contributor[]>(contribKey, []);

@@ -210,6 +210,9 @@ export function RepositoryDetailPage() {
                         </div>
                       </div>
                     </td>
+                    <td className="py-3 px-4 font-mono text-right text-app-text-primary font-semibold">
+                      {c.metrics.totalCommits}
+                    </td>
                     <td className="py-3 px-4 font-mono text-right text-emerald-500 dark:text-emerald-400 font-semibold">
                       {c.metrics.classifiedYesCount}
                     </td>
