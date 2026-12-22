@@ -172,11 +172,11 @@ export function ContributorDetailPage() {
       <div className="space-y-6 max-w-3xl mx-auto py-8">
         <div className="flex items-center gap-2 text-xs text-app-text-secondary">
           <Link
-            to="/repositories/repo-pbl-01"
+            to="/contributors"
             className="inline-flex items-center gap-1.5 hover:text-app-text-primary transition-colors font-medium"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Kembali ke Hasil Analisis Repository
+            Kembali ke Daftar Kontributor
           </Link>
         </div>
 
@@ -194,9 +194,9 @@ export function ContributorDetailPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Link to="/repositories/repo-pbl-01">
+            <Link to="/repositories">
               <Button variant="primary" size="sm" leftIcon={<FolderGit2 className="w-3.5 h-3.5" />}>
-                Lihat Kontributor smart-inventory-pbl
+                Lihat Hasil Analisis Repository
               </Button>
             </Link>
             <Link to="/dashboard">
@@ -211,8 +211,12 @@ export function ContributorDetailPage() {
   }
 
   // ─── Main Content ──────────────────────────────────────────────────────────
-  const repoId = repository?.id || contributor.repositoryId || 'repo-pbl-01';
-  const repoName = repository?.name || 'smart-inventory-pbl';
+  const repoId = repository?.name
+    ? encodeURIComponent(repository.name)
+    : contributor.repositoryId && !contributor.repositoryId.startsWith('job-')
+      ? encodeURIComponent(contributor.repositoryId)
+      : '';
+  const repoName = repository?.name || 'Hasil Analisis';
 
   return (
     <div className="space-y-6 animate-fadeIn pb-12">

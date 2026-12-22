@@ -577,7 +577,7 @@ export function ContributorCommitTable({
 
         {/* Back to Repository Button */}
         <Link
-          to={`/repositories/${repositoryId}`}
+          to={repositoryId ? `/repositories/${repositoryId}` : '/repositories'}
           className="inline-flex items-center gap-1.5 text-xs text-app-accent-primary hover:underline font-medium"
         >
           <FolderGit2 className="w-3.5 h-3.5" />

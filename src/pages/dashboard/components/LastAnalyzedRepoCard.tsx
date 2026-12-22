@@ -123,7 +123,7 @@ export function LastAnalyzedRepoCard({ repository }: LastAnalyzedRepoCardProps) 
           <Button
             variant="primary"
             size="sm"
-            onClick={() => navigate(`/repositories/${repository.id}`)}
+            onClick={() => navigate(`/repositories/${encodeURIComponent(repository.name)}`)}
             rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
           >
             Lihat Hasil Analisis Lengkap

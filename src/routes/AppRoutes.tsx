@@ -6,6 +6,7 @@ import { ProtectedRoute } from '../components/auth/ProtectedRoute';
 import { DashboardPage } from '../pages/dashboard/DashboardPage';
 import { AnalysisPage } from '../pages/analysis/AnalysisPage';
 import { RepositoryDetailPage } from '../pages/repository/RepositoryDetailPage';
+import { RepositoriesListPage } from '../pages/repository/RepositoriesListPage';
 import { ContributorDetailPage } from '../pages/contributors/ContributorDetailPage';
 import { ContributorsListPage } from '../pages/contributors/ContributorsListPage';
 import { CommitDetailPage } from '../pages/commits/CommitDetailPage';
@@ -45,9 +46,9 @@ export function AppRoutes() {
         <Route path="/analysis" element={<AnalysisPage />} />
 
         {/* Repositories & alias */}
-        <Route path="/repositories" element={<Navigate to="/repositories/repo-pbl-01" replace />} />
+        <Route path="/repositories" element={<RepositoriesListPage />} />
         <Route path="/repositories/:repositoryId" element={<RepositoryDetailPage />} />
-        <Route path="/repository" element={<Navigate to="/repositories/repo-pbl-01" replace />} />
+        <Route path="/repository" element={<Navigate to="/repositories" replace />} />
         <Route path="/repository/:repositoryId" element={<RepositoryDetailPage />} />
 
         {/* Contributors & alias */}

@@ -3,6 +3,7 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   GitBranch,
+  FolderGit2,
   History,
   Users,
   GitCommitHorizontal,
@@ -34,6 +35,11 @@ const navItems: NavItem[] = [
     label: 'Analisis Repository',
     to: '/analysis',
     icon: GitBranch,
+  },
+  {
+    label: 'Hasil Analisis',
+    to: '/repositories',
+    icon: FolderGit2,
   },
   {
     label: 'Riwayat Analisis',

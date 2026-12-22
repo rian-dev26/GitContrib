@@ -34,9 +34,14 @@ export function ContributorHeader({
     .map((w) => w[0]?.toUpperCase())
     .join('');
 
-  const repoId = repository?.id || contributor.repositoryId || 'repo-pbl-01';
-  const repoName = repository?.name || 'smart-inventory-pbl';
-  const repoFullName = repository?.fullName || `if-polibatam/${repoName}`;
+  const repoId = repository?.name
+    ? encodeURIComponent(repository.name)
+    : contributor.repositoryId && !contributor.repositoryId.startsWith('job-')
+      ? encodeURIComponent(contributor.repositoryId)
+      : '';
+  const repoLink = repoId ? `/repositories/${repoId}` : '/repositories';
+  const repoName = repository?.name || 'Hasil Analisis';
+  const repoFullName = repository?.fullName || repoName;
   const branch = repository?.defaultBranch || 'main';
 
   return (
@@ -53,7 +58,7 @@ export function ContributorHeader({
           </Link>
           <span className="text-app-border">/</span>
           <Link
-            to={`/repositories/${repoId}`}
+            to={repoLink}
             className="hover:text-app-text-primary transition-colors"
           >
             {repoName}
@@ -72,7 +77,7 @@ export function ContributorHeader({
             <Github className="w-3.5 h-3.5" />
             Profil GitHub
           </a>
-          <Link to={`/repositories/${repoId}`}>
+          <Link to={repoLink}>
             <Button variant="outline" size="sm" leftIcon={<FolderGit2 className="w-3.5 h-3.5" />}>
               Detail Repo
             </Button>

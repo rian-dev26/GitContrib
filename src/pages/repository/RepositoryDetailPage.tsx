@@ -71,8 +71,10 @@ export function RepositoryDetailPage() {
 
   // ─── Tanggal rentang analisis dari commit ─────────────────────────────────
   const dateRange = useMemo(() => {
-    if (!commits.length) return null;
-    const timestamps = commits.map((c) => new Date(c.timestamp).getTime());
+    const timestamps = commits
+      .map((c) => (c.timestamp ? new Date(c.timestamp).getTime() : NaN))
+      .filter((t) => Number.isFinite(t));
+    if (!timestamps.length) return null;
     const from = new Date(Math.min(...timestamps));
     const to = new Date(Math.max(...timestamps));
     return {

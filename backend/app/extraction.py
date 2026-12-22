@@ -78,18 +78,32 @@ def format_result(commits_df, contrib_features, commit_features, identity_map):
             "lines_deleted": int(row.get("lines_deleted", 0)),
         })
 
+    # Map SHA -> real git date (prefer author_date, fallback to commit_date)
+    date_map = {}
+    if "sha" in commits_df.columns:
+        for _, c_row in commits_df.iterrows():
+            raw_sha = str(c_row.get("sha", ""))
+            raw_date = c_row.get("author_date") or c_row.get("commit_date") or ""
+            if raw_sha and raw_date:
+                date_str = str(raw_date)
+                date_map[raw_sha] = date_str
+                date_map[raw_sha[:8]] = date_str
+
     commits = []
     for _, row in commit_features.iterrows():
         author_id = row.get("author_id", "")
         author_name = identity_map.get(author_id, {}).get("canonical_name", author_id)
+        full_sha = str(row["sha"])
+        commit_date_str = date_map.get(full_sha) or date_map.get(full_sha[:8]) or None
 
         commits.append({
-            "sha": row["sha"][:8],
+            "sha": full_sha[:8],
             "message": row.get("message_subject", ""),
             "author": author_name,
             "type": row.get("predicted_type", "unknown"),
             "lines_added": int(row.get("lines_added_commit", 0)),
             "lines_deleted": int(row.get("lines_deleted_commit", 0)),
+            "commit_date": commit_date_str,
         })
 
     return {

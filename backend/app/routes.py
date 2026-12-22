@@ -60,6 +60,46 @@ async def status(job_id: str, db: Session = Depends(get_db)):
     )
 
 
+def _parse_iso_datetime(val: Optional[str]) -> Optional[datetime]:
+    """Parse ISO-8601 datetime string from git log safely into naive UTC datetime."""
+    if not val:
+        return None
+    try:
+        from datetime import timezone
+        text = str(val).strip().replace("Z", "+00:00")
+        dt = datetime.fromisoformat(text)
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+        return dt
+    except Exception:
+        return None
+
+
+def _iso_utc(dt: Optional[datetime]) -> Optional[str]:
+    """Serialize naive UTC datetime as ISO-8601 string with Z suffix."""
+    if not dt:
+        return None
+    return dt.isoformat() + ("Z" if dt.tzinfo is None else "")
+
+
+def _commit_date_range_by_author(commits: List[Commit]):
+    """Build dict mapping (result_id, author_name_lower) -> (min_dt, max_dt) from real commit_date."""
+    ranges = {}
+    for cm in commits:
+        if not cm.commit_date:
+            continue
+        key = (cm.result_id, (cm.author_name or "").strip().lower())
+        entry = ranges.get(key)
+        if entry is None:
+            ranges[key] = [cm.commit_date, cm.commit_date]
+        else:
+            if cm.commit_date < entry[0]:
+                entry[0] = cm.commit_date
+            if cm.commit_date > entry[1]:
+                entry[1] = cm.commit_date
+    return ranges
+
+
 @router.get("/results/{job_id}")
 async def results(job_id: str, db: Session = Depends(get_db)):
     """Get analysis result."""
@@ -72,7 +112,10 @@ async def results(job_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Result not found")
     
     contribs = db.query(Contributor).filter(Contributor.result_id == res.result_id).all()
-    commits = db.query(Commit).filter(Commit.result_id == res.result_id).all()
+    commits = db.query(Commit).filter(Commit.result_id == res.result_id).order_by(
+        Commit.commit_date.desc(), Commit.created_at.desc()
+    ).all()
+    date_ranges = _commit_date_range_by_author(commits)
     
     return {
         "repo_name": res.repo_name,
@@ -84,6 +127,8 @@ async def results(job_id: str, db: Session = Depends(get_db)):
             "commits": c.total_commits,
             "lines_added": c.lines_added or 0,
             "lines_deleted": c.lines_deleted or 0,
+            "first_commit_date": _iso_utc(date_ranges.get((c.result_id, (c.name or c.author_id or "").strip().lower()), [None, None])[0]),
+            "last_commit_date": _iso_utc(date_ranges.get((c.result_id, (c.name or c.author_id or "").strip().lower()), [None, None])[1]),
         } for c in contribs],
         "commits": [{
             "sha": c.sha,
@@ -92,6 +137,7 @@ async def results(job_id: str, db: Session = Depends(get_db)):
             "author": c.author_name,
             "lines_added": c.lines_added or 0,
             "lines_deleted": c.lines_deleted or 0,
+            "commit_date": _iso_utc(c.commit_date),
         } for c in commits],
     }
 
@@ -161,7 +207,10 @@ async def get_repository_detail(
     
     job = db.query(AnalysisJob).filter(AnalysisJob.job_id == res.job_id).first()
     contribs = db.query(Contributor).filter(Contributor.result_id == res.result_id).all()
-    commits = db.query(Commit).filter(Commit.result_id == res.result_id).all()
+    commits = db.query(Commit).filter(Commit.result_id == res.result_id).order_by(
+        Commit.commit_date.desc(), Commit.created_at.desc()
+    ).all()
+    date_ranges = _commit_date_range_by_author(commits)
     
     return {
         "id": f"job-{res.job_id}",
@@ -183,6 +232,8 @@ async def get_repository_detail(
             "commits": c.total_commits,
             "lines_added": c.lines_added or 0,
             "lines_deleted": c.lines_deleted or 0,
+            "first_commit_date": _iso_utc(date_ranges.get((c.result_id, (c.name or c.author_id or "").strip().lower()), [None, None])[0]),
+            "last_commit_date": _iso_utc(date_ranges.get((c.result_id, (c.name or c.author_id or "").strip().lower()), [None, None])[1]),
         } for c in contribs],
         "commits": [{
             "sha": c.sha,
@@ -191,6 +242,7 @@ async def get_repository_detail(
             "author": c.author_name,
             "lines_added": c.lines_added or 0,
             "lines_deleted": c.lines_deleted or 0,
+            "commit_date": _iso_utc(c.commit_date),
         } for c in commits],
     }
 
@@ -243,11 +295,14 @@ async def list_contributors(
         else:
             entry["no"] += 1
 
+    date_ranges = _commit_date_range_by_author(commits)
+
     output = []
     for c in contribs:
         name = c.name or c.author_id
         total = c.total_commits or 0
         stat = counts_by_author.get((c.result_id, (name or "").strip().lower()))
+        dr = date_ranges.get((c.result_id, (name or "").strip().lower()), [None, None])
         if stat and (stat["yes"] + stat["no"]) > 0:
             sample_total = stat["yes"] + stat["no"]
             yes_count = stat["yes"] if sample_total == total else round(total * (stat["yes"] / sample_total))
@@ -266,6 +321,8 @@ async def list_contributors(
             "no_count": no_count,
             "lines_added": c.lines_added or 0,
             "lines_deleted": c.lines_deleted or 0,
+            "first_commit_date": _iso_utc(dr[0]),
+            "last_commit_date": _iso_utc(dr[1]),
         })
     return output
 
@@ -291,17 +348,19 @@ async def list_commits(
         res = res_query.order_by(AnalysisResult.created_at.desc()).first()
         if not res:
             return []
-        target_result_ids = [res.result_id]
+        target_results = [res]
     else:
-        latest_results = _get_latest_results(db, user_id)
-        if not latest_results:
+        target_results = _get_latest_results(db, user_id)
+        if not target_results:
             return []
-        target_result_ids = [r.result_id for r in latest_results]
+
+    target_result_ids = [r.result_id for r in target_results]
+    repo_by_result = {r.result_id: f"job-{r.job_id}" for r in target_results}
 
     commits = (
         db.query(Commit)
         .filter(Commit.result_id.in_(target_result_ids))
-        .order_by(Commit.created_at.desc())
+        .order_by(Commit.commit_date.desc(), Commit.created_at.desc())
         .limit(2000)
         .all()
     )
@@ -310,8 +369,10 @@ async def list_commits(
         "message": c.message_subject or "",
         "type": c.predicted_type,
         "author": c.author_name,
+        "repositoryId": repo_by_result.get(c.result_id, "repo"),
         "lines_added": c.lines_added or 0,
         "lines_deleted": c.lines_deleted or 0,
+        "commit_date": _iso_utc(c.commit_date),
     } for c in commits]
 
 
@@ -370,6 +431,7 @@ def _analyze_bg(job_id: str, url: str, limit: int):
                     predicted_type=cm["type"],
                     lines_added=cm.get("lines_added", 0),
                     lines_deleted=cm.get("lines_deleted", 0),
+                    commit_date=_parse_iso_datetime(cm.get("commit_date")),
                 ))
             
             db.commit()

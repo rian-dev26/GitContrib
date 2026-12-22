@@ -81,10 +81,13 @@ export function DashboardPage() {
         const yesPercentage = totalCommits > 0 ? Math.round((yesCount / totalCommits) * 100) : 75;
         const noPercentage = totalCommits > 0 ? Math.round((noCount / totalCommits) * 100) : 25;
 
-        // Hitung aktivitas harian untuk heatmap
+        // Hitung aktivitas harian untuk heatmap berdasarkan tanggal commit asli
         const dateCountMap = new Map<string, number>();
         commits.forEach((c) => {
-          const dateStr = (c.timestamp || new Date().toISOString()).split('T')[0];
+          if (!c.timestamp) return;
+          const d = new Date(c.timestamp);
+          if (Number.isNaN(d.getTime())) return;
+          const dateStr = c.timestamp.split('T')[0];
           dateCountMap.set(dateStr, (dateCountMap.get(dateStr) || 0) + 1);
         });
 

@@ -114,6 +114,7 @@ export interface AnalysisResultResponse {
     message?: string;
     lines_added?: number;
     lines_deleted?: number;
+    commit_date?: string | null;
   }>;
 }
 
@@ -233,8 +234,8 @@ export const repositoryService = {
           classifiedYesCount: yesCount,
           classifiedNoCount: Math.max(0, totalCommits - yesCount),
           yesRatio: totalCommits > 0 ? yesCount / totalCommits : 0.75,
-          firstCommitDate: new Date(Date.now() - 30 * 86400000).toISOString(),
-          lastCommitDate: new Date().toISOString(),
+          firstCommitDate: c.first_commit_date || '',
+          lastCommitDate: c.last_commit_date || '',
           totalAdditions: c.lines_added || 100,
           totalDeletions: c.lines_deleted || 20,
         },
@@ -259,7 +260,7 @@ export const repositoryService = {
         contributorName: cm.author || 'Contributor',
         contributorEmail: `${cm.author || 'contributor'}@github.com`,
         message: cm.message || `${cm.type || 'commit'}: update repository code`,
-        timestamp: new Date(Date.now() - idx * 3600000).toISOString(),
+        timestamp: cm.commit_date || cm.timestamp || '',
         stats: {
           additions: cm.lines_added || 15,
           deletions: cm.lines_deleted || 5,
@@ -279,7 +280,7 @@ export const repositoryService = {
       });
     });
 
-    // Hitung rasio YES/NO aktual per kontributor dari commit yang terklasifikasi
+    // Hitung rasio YES/NO dan rentang tanggal commit aktual per kontributor
     formattedContributors.forEach((contrib) => {
       const contribCommits = formattedCommits.filter((cm) => cm.contributorId === contrib.id);
       if (contribCommits.length > 0) {
@@ -290,6 +291,14 @@ export const repositoryService = {
         contrib.metrics.classifiedYesCount = yesCount;
         contrib.metrics.classifiedNoCount = Math.max(0, total - yesCount);
         contrib.metrics.yesRatio = total > 0 ? yesCount / total : ratio;
+
+        const validTimes = contribCommits
+          .map((cm) => (cm.timestamp ? new Date(cm.timestamp).getTime() : NaN))
+          .filter((t) => Number.isFinite(t));
+        if (validTimes.length > 0) {
+          contrib.metrics.firstCommitDate = new Date(Math.min(...validTimes)).toISOString();
+          contrib.metrics.lastCommitDate = new Date(Math.max(...validTimes)).toISOString();
+        }
       }
     });
 

@@ -12,7 +12,7 @@ export function CommitNotFound({ commitId }: CommitNotFoundProps) {
     <div className="space-y-6 max-w-3xl mx-auto py-8">
       <div className="flex items-center gap-2 text-xs text-app-text-secondary">
         <Link
-          to="/repositories/repo-pbl-01"
+          to="/repositories"
           className="inline-flex items-center gap-1.5 hover:text-app-text-primary transition-colors font-medium"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -34,9 +34,9 @@ export function CommitNotFound({ commitId }: CommitNotFoundProps) {
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <Link to="/repositories/repo-pbl-01">
+          <Link to="/commits">
             <Button variant="primary" size="sm" leftIcon={<FolderGit2 className="w-3.5 h-3.5" />}>
-              Buka Tabel Seluruh Commit di smart-inventory-pbl
+              Lihat Semua Commit
             </Button>
           </Link>
           <Link to="/dashboard">

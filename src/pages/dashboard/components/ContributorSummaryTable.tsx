@@ -44,7 +44,7 @@ export function ContributorSummaryTable({ contributors }: ContributorSummaryTabl
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => navigate('/contributors/demo')}
+            onClick={() => navigate('/contributors')}
             className="text-xs shrink-0"
             rightIcon={<ArrowRight className="w-3 h-3" />}
           >

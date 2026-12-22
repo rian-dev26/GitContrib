@@ -336,7 +336,7 @@ export function AnalysisPage() {
                 <Button
                   variant="primary"
                   size="sm"
-                  onClick={() => navigate(`/repositories/${duplicateRepo.id}`)}
+                  onClick={() => navigate(`/repositories/${encodeURIComponent(duplicateRepo.name)}`)}
                   rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
                 >
                   Buka Hasil Analisis
@@ -652,7 +652,7 @@ export function AnalysisPage() {
               <Button
                 variant="primary"
                 size="sm"
-                onClick={() => navigate(`/repositories/${analyzedRepo.id}`)}
+                onClick={() => navigate(`/repositories/${encodeURIComponent(analyzedRepo.name)}`)}
                 rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
               >
                 Lihat Hasil Analisis

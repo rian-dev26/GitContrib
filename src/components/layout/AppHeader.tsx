@@ -73,18 +73,45 @@ export function AppHeader() {
       ];
     }
 
-    // /repositories/:id — tampilkan nama repo nyata
+    // /repositories & /repositories/:id — tampilkan nama repo nyata (tanpa raw job-UUID)
     if (path.startsWith('/repositories') || path.startsWith('/repository')) {
-      const repoId = parts[1];
-      const repoMap: Record<string, string> = {
-        'repo-pbl-01': 'smart-inventory-pbl',
-        'repo-pbl-02': 'attendance-mobile-app',
-        'repo-pbl-03': 'pbl-course-portal',
-      };
-      const repoName = repoId ? (repoMap[repoId] ?? repoId) : 'Repository';
+      const rawId = parts[1];
+      if (!rawId) {
+        return [
+          { label: 'Dashboard', to: '/dashboard' },
+          { label: 'Hasil Analisis' },
+        ];
+      }
+      const decodedId = decodeURIComponent(rawId);
+      let repoName = decodedId;
+
+      try {
+        const sessionRaw = sessionStorage.getItem('gitcontrib-auth-session');
+        const userId = sessionRaw ? JSON.parse(sessionRaw)?.id || 'anonymous' : 'anonymous';
+        const reposRaw = localStorage.getItem(`gitcontrib_repositories_${userId}`);
+        if (reposRaw) {
+          const repos = JSON.parse(reposRaw) as Array<{ id: string; name: string }>;
+          const matched = repos.find(
+            (r) =>
+              r.id === decodedId ||
+              r.id.replace('job-', '') === decodedId.replace('job-', '') ||
+              r.name.toLowerCase() === decodedId.toLowerCase()
+          );
+          if (matched?.name) {
+            repoName = matched.name;
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+
+      if (repoName.startsWith('job-')) {
+        repoName = 'Detail Repository';
+      }
+
       return [
         { label: 'Dashboard', to: '/dashboard' },
-        { label: 'Hasil Analisis', to: '/analysis' },
+        { label: 'Hasil Analisis', to: '/repositories' },
         { label: repoName },
       ];
     }
@@ -146,7 +173,7 @@ export function AppHeader() {
       }
       return [
         { label: 'Dashboard', to: '/dashboard' },
-        { label: 'smart-inventory-pbl', to: '/repositories/repo-pbl-01' },
+        { label: 'Detail Commit', to: '/commits' },
         { label: `commit ${shortId}` },
       ];
     }

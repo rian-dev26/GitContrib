@@ -26,9 +26,14 @@ export function CommitHeader({ commit, repository }: CommitHeaderProps) {
     setTimeout(() => setCopied(false), 2000);
   }, [commit.id]);
 
-  const repoId = repository?.id || commit.repositoryId || 'repo-pbl-01';
-  const repoName = repository?.name || 'smart-inventory-pbl';
-  const repoFullName = repository?.fullName || `if-polibatam/${repoName}`;
+  const repoId = repository?.name
+    ? encodeURIComponent(repository.name)
+    : commit.repositoryId && !commit.repositoryId.startsWith('job-')
+      ? encodeURIComponent(commit.repositoryId)
+      : '';
+  const repoLink = repoId ? `/repositories/${repoId}` : '/repositories';
+  const repoName = repository?.name || 'Hasil Analisis';
+  const repoFullName = repository?.fullName || repoName;
   const branch = repository?.defaultBranch || 'main';
 
   // Format tanggal & waktu lengkap
@@ -59,7 +64,7 @@ export function CommitHeader({ commit, repository }: CommitHeaderProps) {
           </button>
           <span className="text-app-border">/</span>
           <Link
-            to={`/repositories/${repoId}`}
+            to={repoLink}
             className="hover:text-app-text-primary transition-colors"
           >
             {repoName}
@@ -84,7 +89,7 @@ export function CommitHeader({ commit, repository }: CommitHeaderProps) {
             Profil Kontributor
           </Link>
           <Link
-            to={`/repositories/${repoId}`}
+            to={repoLink}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-app-border bg-app-card hover:bg-app-secondary text-app-text-primary transition-colors shadow-sm"
           >
             <FolderGit2 className="w-3.5 h-3.5 text-app-accent-primary" />
@@ -125,7 +130,7 @@ export function CommitHeader({ commit, repository }: CommitHeaderProps) {
 
           <div className="flex items-center gap-2">
             <Link
-              to={`/repositories/${repoId}`}
+              to={repoLink}
               className="flex items-center gap-1.5 text-xs font-medium text-app-text-secondary hover:text-app-text-primary px-2.5 py-1 rounded bg-app-secondary/50 border border-app-border transition-colors"
             >
               <FolderGit2 className="w-3.5 h-3.5 text-app-accent-primary" />

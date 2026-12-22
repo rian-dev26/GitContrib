@@ -433,7 +433,7 @@ export function HistoryTable({ items }: HistoryTableProps) {
                     {/* Tombol Lihat Hasil */}
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       {isCompleted ? (
-                        <Link to={`/repositories/${item.repositoryId}`}>
+                        <Link to={`/repositories/${encodeURIComponent(item.repositoryName)}`}>
                           <Button
                             variant="outline"
                             size="sm"

@@ -36,7 +36,7 @@ export function RecentCommitsList({ commits }: RecentCommitsListProps) {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => navigate('/commits/demo')}
+          onClick={() => navigate('/commits')}
           className="text-xs"
           rightIcon={<ArrowRight className="w-3 h-3" />}
         >

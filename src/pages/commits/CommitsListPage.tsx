@@ -62,7 +62,10 @@ interface NotificationState {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleString('id-ID', {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('id-ID', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -132,23 +135,46 @@ export function CommitsListPage() {
     return () => clearTimeout(t);
   }, [notification]);
 
-  // Load data
+  // Load repositories & commits (fetch commits for the selected repo so repositoryId & contributorId always match)
   useEffect(() => {
     let mounted = true;
     (async () => {
-      const [commits, repos] = await Promise.all([
-        analysisService.getCommits(),
-        repositoryService.getRepositories(),
-      ]);
-      if (mounted) {
-        setAllCommits(commits);
-        setRepositories(repos);
-        if (repos.length > 0) setSelectedRepoId(repos[0].id);
-        setIsLoading(false);
+      const repos = await repositoryService.getRepositories();
+      if (!mounted) return;
+      setRepositories(repos);
+      if (repos.length > 0) {
+        const defaultRepoId = repos[0].id;
+        setSelectedRepoId(defaultRepoId);
+        const repoCommits = await analysisService.getCommits(defaultRepoId);
+        if (mounted) {
+          setAllCommits(repoCommits);
+        }
+      } else {
+        const commits = await analysisService.getCommits();
+        if (mounted) setAllCommits(commits);
       }
+      if (mounted) setIsLoading(false);
     })();
     return () => { mounted = false; };
   }, []);
+
+  // Re-fetch commits when user switches repository in dropdown
+  useEffect(() => {
+    if (!selectedRepoId) return;
+    let mounted = true;
+    (async () => {
+      const hasForRepo = allCommits.some((c) => c.repositoryId === selectedRepoId);
+      if (hasForRepo) return;
+      const repoCommits = await analysisService.getCommits(selectedRepoId);
+      if (mounted && repoCommits.length > 0) {
+        setAllCommits((prev) => {
+          const others = prev.filter((c) => c.repositoryId !== selectedRepoId);
+          return [...repoCommits, ...others];
+        });
+      }
+    })();
+    return () => { mounted = false; };
+  }, [selectedRepoId]);
 
   const selectedRepo = useMemo(
     () => repositories.find((r) => r.id === selectedRepoId) ?? repositories[0] ?? null,
