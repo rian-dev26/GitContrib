@@ -25,22 +25,10 @@ _CACHE: Dict[str, object] = {
 
 NUMERIC_COLS = [
     "msg_length",
-    "has_body",
     "num_files_changed",
     "lines_added_commit",
     "lines_deleted_commit",
     "is_merge",
-    "has_code_files",
-    "num_code_files",
-    "has_test_files",
-    "num_test_files",
-    "has_doc_files",
-    "num_doc_files",
-    "has_config_files",
-    "num_config_files",
-    "has_generated_files",
-    "num_generated_files",
-    "is_whitespace_or_comment_only",
 ]
 
 
@@ -100,22 +88,10 @@ def attach_quality_predictions(commit_dicts: List[Dict]) -> List[Dict]:
             {
                 "message_subject": msg,
                 "msg_length": float(len(msg)),
-                "has_body": 0.0,
                 "num_files_changed": files_changed,
                 "lines_added_commit": added,
                 "lines_deleted_commit": deleted,
                 "is_merge": 1.0 if is_merge else 0.0,
-                "has_code_files": 0.0,
-                "num_code_files": 0.0,
-                "has_test_files": 0.0,
-                "num_test_files": 0.0,
-                "has_doc_files": 0.0,
-                "num_doc_files": 0.0,
-                "has_config_files": 0.0,
-                "num_config_files": 0.0,
-                "has_generated_files": 0.0,
-                "num_generated_files": 0.0,
-                "is_whitespace_or_comment_only": 0.0,
             }
         )
 

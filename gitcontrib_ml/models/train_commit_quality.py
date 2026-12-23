@@ -23,25 +23,17 @@ from sklearn.model_selection import GroupShuffleSplit, StratifiedShuffleSplit
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+# Features guaranteed to be available consistently at BOTH training and API inference time
+# (matches the columns stored in `commits` table and sent by `backend/app/commit_quality.py`).
 NUMERIC_FEATURE_COLS: List[str] = [
     "msg_length",
-    "has_body",
     "num_files_changed",
     "lines_added_commit",
     "lines_deleted_commit",
     "is_merge",
-    "has_code_files",
-    "num_code_files",
-    "has_test_files",
-    "num_test_files",
-    "has_doc_files",
-    "num_doc_files",
-    "has_config_files",
-    "num_config_files",
-    "has_generated_files",
-    "num_generated_files",
-    "is_whitespace_or_comment_only",
 ]
+
+_NOISE_MSG_RE = r"(?i)(^index on |^on .+: cline checkpoint|^cline checkpoint session=|^untracked files on cline checkpoint)"
 
 
 def _normalize_label(val) -> str | None:
@@ -150,6 +142,15 @@ def train_commit_quality_model(
     df = labeled_df.copy()
     if label_col not in df.columns:
         raise ValueError(f"Column '{label_col}' not found in dataset.")
+
+    # Filter out IDE checkpoint noise commits (e.g. Cline checkpoints) so TF-IDF doesn't overfit them
+    if "message_subject" in df.columns:
+        before = len(df)
+        mask_noise = df["message_subject"].fillna("").astype(str).str.contains(_NOISE_MSG_RE, regex=True)
+        df = df[~mask_noise].copy()
+        dropped = before - len(df)
+        if dropped > 0:
+            print(f"      Filtered out {dropped} IDE checkpoint noise commit(s).")
 
     df["_label"] = df[label_col].apply(_normalize_label)
     df = df[df["_label"].notna()].reset_index(drop=True)
