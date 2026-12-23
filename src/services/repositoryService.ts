@@ -262,10 +262,10 @@ export const repositoryService = {
         message: cm.message || `${cm.type || 'commit'}: update repository code`,
         timestamp: cm.commit_date || cm.timestamp || '',
         stats: {
-          additions: cm.lines_added || 15,
-          deletions: cm.lines_deleted || 5,
-          totalChanges: (cm.lines_added || 15) + (cm.lines_deleted || 5),
-          filesChanged: 1,
+          additions: cm.lines_added ?? 0,
+          deletions: cm.lines_deleted ?? 0,
+          totalChanges: (cm.lines_added ?? 0) + (cm.lines_deleted ?? 0),
+          filesChanged: typeof cm.files_changed === 'number' ? cm.files_changed : 0,
         },
         classification: {
           label: cm.quality_label === 'YES' || cm.quality_label === 'NO'
