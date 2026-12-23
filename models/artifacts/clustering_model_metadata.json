@@ -1,0 +1,30 @@
+{
+  "n_clusters": 2,
+  "n_samples": 2,
+  "features": [
+    "total_commits",
+    "merge_commits",
+    "regular_commits",
+    "active_days",
+    "duration_days",
+    "commits_per_active_day",
+    "lines_added",
+    "lines_deleted",
+    "total_lines_changed",
+    "avg_lines_per_commit",
+    "files_touched",
+    "unique_dirs",
+    "lines_code",
+    "files_code",
+    "lines_test",
+    "files_test",
+    "lines_doc",
+    "files_doc",
+    "lines_config",
+    "files_config",
+    "avg_hour",
+    "std_hour",
+    "avg_msg_length",
+    "median_msg_length"
+  ]
+}
