@@ -116,61 +116,24 @@ export function AppHeader() {
       ];
     }
 
-    // /contributors/:id — tampilkan nama contributor nyata dengan jalur Contributor
+    // /contributors/:id — tampilkan jalur Contributor tanpa data dummy statis
     if (path.startsWith('/contributors') || path.startsWith('/contributor')) {
       const id = parts[1];
-      const contribMap: Record<string, { name: string; repoId: string }> = {
-        'contrib-01': { name: 'Dimas Pratama', repoId: 'repo-pbl-01' },
-        'contrib-02': { name: 'Siti Aisyah', repoId: 'repo-pbl-01' },
-        'contrib-03': { name: 'Rian Hidayat', repoId: 'repo-pbl-01' },
-        'contrib-04': { name: 'Nurul Fadhilah', repoId: 'repo-pbl-01' },
-        'contrib-05': { name: 'Ahmad Fauzi', repoId: 'repo-pbl-02' },
-        'contrib-06': { name: 'Dewi Lestari', repoId: 'repo-pbl-02' },
-        'contrib-07': { name: 'Budi Santoso', repoId: 'repo-pbl-03' },
-        'contrib-08': { name: 'Maya Indah', repoId: 'repo-pbl-03' },
-      };
       if (!id || id === 'demo') {
         return [
           { label: 'Dashboard', to: '/dashboard' },
           { label: 'Contributor' },
         ];
       }
-      const contrib = contribMap[id];
       return [
         { label: 'Dashboard', to: '/dashboard' },
         { label: 'Contributor', to: '/contributors' },
-        { label: contrib?.name ?? id },
+        { label: decodeURIComponent(id) },
       ];
     }
 
-    // /commits/:id — tampilkan hash + jalur contributor & repo
+    // /commits/:id — tampilkan jalur Detail Commit tanpa data dummy statis
     if (path.startsWith('/commits')) {
-      const id = parts[1];
-      if (!id || id === 'demo') {
-        return [
-          { label: 'Dashboard', to: '/dashboard' },
-          { label: 'Detail Commit' },
-        ];
-      }
-      // Map commit → contributor untuk memperkaya breadcrumb
-      const commitContribMap: Record<string, { contribId: string; contribName: string; repoId: string; repoName: string }> = {
-        'a1b2c3d': { contribId: 'contrib-01', contribName: 'Dimas Pratama', repoId: 'repo-pbl-01', repoName: 'smart-inventory-pbl' },
-        'a2b2c3d': { contribId: 'contrib-01', contribName: 'Dimas Pratama', repoId: 'repo-pbl-01', repoName: 'smart-inventory-pbl' },
-        'b1c3d4e': { contribId: 'contrib-02', contribName: 'Siti Aisyah', repoId: 'repo-pbl-01', repoName: 'smart-inventory-pbl' },
-        'b2c3d4e': { contribId: 'contrib-02', contribName: 'Siti Aisyah', repoId: 'repo-pbl-01', repoName: 'smart-inventory-pbl' },
-        'c1d3d4e': { contribId: 'contrib-03', contribName: 'Rian Hidayat', repoId: 'repo-pbl-01', repoName: 'smart-inventory-pbl' },
-        'd1d3d4e': { contribId: 'contrib-04', contribName: 'Nurul Fadhilah', repoId: 'repo-pbl-01', repoName: 'smart-inventory-pbl' },
-      };
-      const shortId = id.slice(0, 7);
-      const meta = commitContribMap[shortId];
-      if (meta) {
-        return [
-          { label: 'Dashboard', to: '/dashboard' },
-          { label: meta.repoName, to: `/repositories/${meta.repoId}` },
-          { label: meta.contribName, to: `/contributors/${meta.contribId}` },
-          { label: `commit ${shortId}` },
-        ];
-      }
       return [
         { label: 'Dashboard', to: '/dashboard' },
         { label: 'Detail Commit' },
