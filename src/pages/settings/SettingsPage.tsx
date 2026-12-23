@@ -341,15 +341,6 @@ export function SettingsPage() {
         description="Perbarui kata sandi akun Anda yang tersimpan di database."
       >
         <div className="space-y-4">
-          {user?.needsPasswordChange && (
-            <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/25 flex items-start gap-2 text-[11px] text-amber-400">
-              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>
-                Kata sandi akun Anda masih menggunakan nilai default (sama dengan email Anda: <strong>{user.email}</strong>). Masukkan email Anda pada kolom Kata Sandi Saat Ini, lalu buat kata sandi baru.
-              </span>
-            </div>
-          )}
-
           <div className="grid gap-4">
             <PasswordInput
               id="pw-current"
