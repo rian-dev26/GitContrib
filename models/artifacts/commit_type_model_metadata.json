@@ -1,0 +1,19 @@
+{
+  "model_type": "LogisticRegression + TF-IDF",
+  "n_samples": 133,
+  "n_classes": 5,
+  "classes": [
+    "chore",
+    "ci",
+    "feat",
+    "fix",
+    "refactor"
+  ],
+  "cv_mean_f1": 0.5465260870703421,
+  "cv_std_f1": 0.3489325056018367,
+  "cross_val_scores": [
+    0.15126050420168066,
+    0.48831775700934577,
+    1.0
+  ]
+}
