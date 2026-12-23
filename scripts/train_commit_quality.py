@@ -21,7 +21,12 @@ from gitcontrib_ml.models.train_commit_quality import train_commit_quality_model
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Train YES/NO commit quality classifier.")
-    parser.add_argument("--data", type=str, required=True, help="Path to labeled commits CSV.")
+    parser.add_argument(
+        "--data",
+        type=str,
+        default="data/labeling/commits_final_from_gitbro.csv",
+        help="Path to labeled commits CSV (default: data/labeling/commits_final_from_gitbro.csv).",
+    )
     parser.add_argument(
         "--models-dir",
         type=str,
