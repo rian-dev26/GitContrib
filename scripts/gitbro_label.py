@@ -30,11 +30,75 @@ CSV_COLUMNS = [
     "date",
     "message",
     "gitbro_label",
+    "category",
     "confidence",
     "reason",
     "needs_review",
     "human_label",
 ]
+
+# Category keywords aligned with the 50 useful-commit categories in `ide_commit_berguna`
+# plus common NO categories for clearer human review.
+YES_CATEGORY_PATTERNS: List[Tuple[str, re.Pattern]] = [
+    ("Autentikasi", re.compile(r"\b(auth|login|logout|oauth|jwt|refresh token|session|password|2fa|reset)\b", re.I)),
+    ("Otorisasi", re.compile(r"\b(rbac|role|permission|izin|akses|middleware|api key|protectedroute)\b", re.I)),
+    ("Keamanan", re.compile(r"\b(xss|csrf|sql injection|cors|security|secret|sanitize|hash|bcrypt|traversal|header)\b", re.I)),
+    ("Privasi data", re.compile(r"\b(privacy|privasi|anonym|redact|mask|encrypt|enkripsi|gdpr)\b", re.I)),
+    ("Validasi input", re.compile(r"\b(validat|validasi|schema|pydantic|regex|format url|duplicate)\b", re.I)),
+    ("Penanganan error", re.compile(r"\b(error boundary|timeout|retry|fallback|404|exception|try:|catch|rollback)\b", re.I)),
+    ("Skema database", re.compile(r"\b(migration|migrasi|schema|foreign key|constraint|index|create table|alter table|models\.py|database\.py)\b", re.I)),
+    ("Query dan akses data", re.compile(r"\b(query|sql|join|aggregat|transaction|connection pool|mysql|postgres|sqlite|sync_to_)\b", re.I)),
+    ("Ekstraksi data Git", re.compile(r"\b(git_reader|extraction|extract|numstat|diff|git log|identity|merge\.py|classify\.py)\b", re.I)),
+    ("Pembersihan data", re.compile(r"\b(clean|dedup|bot|generated|outlier|encoding|normaliz)\b", re.I)),
+    ("Feature engineering", re.compile(r"\b(build_features|feature|tfidf|vectorizer|scaler|scaling|whitespace)\b", re.I)),
+    ("Dataset dan label", re.compile(r"\b(label|labeling|dataset|kappa|agreement|disagreement|gitbro|split)\b", re.I)),
+    ("Pemodelan ML", re.compile(r"\b(train_|randomforest|logisticregression|kmeans|classifier|class_weight|hyperparam|pipeline)\b", re.I)),
+    ("Evaluasi model", re.compile(r"\b(f1|precision|recall|confusion|silhouette|evaluat|misprediction|overfit)\b", re.I)),
+    ("Integrasi model", re.compile(r"\b(predict|commit_quality|joblib|artifact|inference|model_version)\b", re.I)),
+    ("API", re.compile(r"\b(endpoint|routes|router|fastapi|api|status code|rate limit|pagination|response)\b", re.I)),
+    ("Laporan dan ekspor", re.compile(r"\b(export|csv|pdf|excel|report|laporan|generate_pdf)\b", re.I)),
+    ("Visualisasi", re.compile(r"\b(chart|heatmap|graph|grafik|donut|tooltip|legend|recharts)\b", re.I)),
+    ("Komponen antarmuka", re.compile(r"\b(component|modal|sidebar|header|table|card|button|dropdown|toast|breadcrumb)\b", re.I)),
+    ("Pengalaman pengguna", re.compile(r"\b(loading|empty state|confirm|progress|shortcut|ux|tooltip|dark mode|theme)\b", re.I)),
+    ("Unit test", re.compile(r"\b(unit test|test_|pytest|spec\.|mock|assert)\b", re.I)),
+    ("Pengujian lanjutan", re.compile(r"\b(e2e|integration test|test_e2e|test_backend|coverage|load test)\b", re.I)),
+    ("CI/CD", re.compile(r"\b(ci/cd|github actions|workflow|pipeline|deploy|staging|release)\b", re.I)),
+    ("Container", re.compile(r"\b(dockerfile|docker-compose|container|image|volume|non-root)\b", re.I)),
+    ("Perbaikan bug", re.compile(r"\b(fix|bug|crash|regresi|race condition|off-by-one|infinite loop|proxy)\b", re.I)),
+    ("Refactoring", re.compile(r"\b(refactor|cleanup|dedup|extract method|modular)\b", re.I)),
+    ("Arsitektur", re.compile(r"\b(architecture|arsitektur|structure|adapter|module|monorepo|vite \+ react)\b", re.I)),
+    ("Dokumentasi teknis", re.compile(r"\b(docs|readme|documentation|architecture\.md|run_locally|guide|docstring)\b", re.I)),
+    ("Dokumen pengguna dan proyek", re.compile(r"\b(backlog|use case|uml|erd|sprint|notulen|retrospektif|konteks)\b", re.I)),
+    ("Konfigurasi", re.compile(r"\b(config|\.env|settings|tailwind|postcss|tsconfig|vite\.config|gitignore)\b", re.I)),
+    ("Dependensi", re.compile(r"\b(requirements|package\.json|dependency|dependensi|upgrade|bump|library)\b", re.I)),
+    ("Fitur pengguna", re.compile(r"\b(feat|feature|dashboard|search|filter|sort|upload|download|notif|page)\b", re.I)),
+]
+
+
+def detect_commit_category(message: str, file_stats: List[Dict], label: str) -> str:
+    """Map a commit to a concise category aligned with the 50 useful-commit categories."""
+    if label == "NO":
+        msg_l = message.lower()
+        if not file_stats:
+            return "Commit kosong"
+        if "merge " in msg_l or "cline checkpoint" in msg_l:
+            return "Merge kosong / Checkpoint"
+        if all(f.get("is_generated") for f in file_stats):
+            return "File hasil generate"
+        if all(f.get("is_rename_only") for f in file_stats):
+            return "Rename tanpa ubah isi"
+        if all(f.get("category") == "doc" for f in file_stats):
+            return "Dokumentasi ringan / Typo"
+        if all(f.get("is_binary") for f in file_stats):
+            return "File biner / Dump lokal"
+        return "Perubahan minor / Format"
+
+    file_names = " ".join(f.get("path", "") for f in file_stats[:20])
+    haystack = f"{message} {file_names}"
+    for cat_name, pattern in YES_CATEGORY_PATTERNS:
+        if pattern.search(haystack):
+            return cat_name
+    return "Fitur pengguna / Lainnya"
 
 MAX_DIFF_BYTES = 400_000
 
@@ -207,12 +271,26 @@ def classify_commit(repo_path: Path, commit: Dict[str, str]) -> Dict[str, str]:
     """Classify a single commit using diff content, file categories, and GitBro rules."""
     sha = commit["hash"]
     message = commit["message"]
-    msg_lower = message.lower()
     parents = commit["parents"].split() if commit["parents"] else []
     is_merge = len(parents) > 1
-    is_revert = msg_lower.startswith("revert ") or msg_lower.startswith("revert:")
 
     file_stats, has_binary = _parse_numstat(repo_path, sha, is_merge)
+    result = _classify_commit_inner(repo_path, commit, file_stats, has_binary, is_merge)
+    result["category"] = detect_commit_category(message, file_stats, result.get("gitbro_label", ""))
+    return result
+
+
+def _classify_commit_inner(
+    repo_path: Path,
+    commit: Dict[str, str],
+    file_stats: List[Dict],
+    has_binary: bool,
+    is_merge: bool,
+) -> Dict[str, str]:
+    sha = commit["hash"]
+    message = commit["message"]
+    msg_lower = message.lower()
+    is_revert = msg_lower.startswith("revert ") or msg_lower.startswith("revert:")
     raw_changed, non_ws_changed, too_large, diff_failed = _get_diff_lines(repo_path, sha, is_merge)
 
     # Empty commit (no files changed and no diff)

@@ -1,0 +1,31 @@
+no,kategori_no,jenis_isi_commit,catatan
+1,Commit kosong,Commit tanpa perubahan file atau diff,Tidak ada effort/dampak
+2,Commit kosong,Commit checkpoint otomatis IDE (index on main / cline checkpoint),Bukan pekerjaan fitur
+3,Merge kosong,Merge branch tanpa penyelesaian konflik logika,Hanya menyatukan histori
+4,Merge kosong,Merge pull request otomatis tanpa edit tambahan,Hanya menyatukan histori
+5,File hasil generate,Perubahan hanya pada package-lock.json,File otomatis manajer paket
+6,File hasil generate,Perubahan hanya pada yarn.lock / pnpm-lock.yaml / composer.lock,File otomatis manajer paket
+7,File hasil generate,Perubahan hanya pada folder dist/ atau build/,Hasil kompilasi
+8,File hasil generate,Perubahan hanya pada file minified (*.min.js / *.min.css),Hasil bundel
+9,File hasil generate,Perubahan hanya pada file cache Python (*.pyc / __pycache__),File sementara
+10,Format dan spasi,Merapikan indentasi atau spasi tanpa mengubah logika,Kosmetik
+11,Format dan spasi,Menambah atau menghapus baris kosong di akhir file,Kosmetik
+12,Format dan spasi,Menjalankan Prettier / Black tanpa perubahan perilaku,Kosmetik
+13,Format dan spasi,Mengubah kutip tunggal ke ganda secara massal,Kosmetik
+14,Komentar ringan,Menambah komentar pendek satu baris tanpa ubah logika,Dampak sangat kecil
+15,Komentar ringan,Menghapus kode yang dikomentari tanpa ubah perilaku,Cek bila besar
+16,Komentar ringan,Merapikan ejaan pada komentar kode,Dampak sangat kecil
+17,Typo dan ejaan,Memperbaiki salah ketik di README.md,Tidak mengubah fungsi
+18,Typo dan ejaan,Memperbaiki salah ketik kecil pada komentar atau catatan,Tidak mengubah fungsi
+19,Typo dan ejaan,Memperbaiki huruf besar/kecil di judul dokumen,Tidak mengubah fungsi
+20,Rename tanpa ubah isi,Mengganti nama file tanpa perubahan kode atau impor,Cek bila memutus impor
+21,Rename tanpa ubah isi,Memindahkan folder dokumen tanpa mengubah isinya,Dampak sangat kecil
+22,Dokumentasi ringan,Menambah 1-5 baris deskripsi umum pada README,Bukan dokumentasi teknis substansial
+23,Dokumentasi ringan,Menambah link referensi tunggal tanpa penjelasan,Dampak sangat kecil
+24,Dokumentasi ringan,Mengubah tanggal atau nama penyusun di dokumen,Dampak sangat kecil
+25,File biner atau dump lokal,Menambahkan file database lokal (*.db) tanpa konteks,Tandai needs_review bila penting
+26,File biner atau dump lokal,Menambahkan tangkapan layar sementara tanpa konteks kode,Tandai needs_review bila bagian laporan
+27,Perubahan sementara,Menambah atau menghapus print/console.log debug sementara,Tidak berdampak pada fitur produk
+28,Perubahan sementara,Mengubah file konfigurasi editor lokal (.vscode/),Tidak memengaruhi produk
+29,Perubahan konfigurasi minor,Mengubah nilai komentar pada .env.example tanpa ubah aturan,Dampak sangat kecil
+30,Perubahan konfigurasi minor,Menambah satu baris file sementara ke .gitignore,Kasus abu-abu bila terkait secret
