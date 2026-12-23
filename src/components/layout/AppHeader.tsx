@@ -173,8 +173,7 @@ export function AppHeader() {
       }
       return [
         { label: 'Dashboard', to: '/dashboard' },
-        { label: 'Detail Commit', to: '/commits' },
-        { label: `commit ${shortId}` },
+        { label: 'Detail Commit' },
       ];
     }
 

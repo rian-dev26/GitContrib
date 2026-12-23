@@ -212,11 +212,13 @@ export const analysisService = {
                 filesChanged: 1,
               },
               classification: {
-                label: isYes ? 'YES' : 'NO',
-                confidence: 0.88,
+                label: cm.quality_label === 'YES' || cm.quality_label === 'NO'
+                  ? cm.quality_label
+                  : (isYes ? 'YES' : 'NO'),
+                confidence: typeof cm.confidence === 'number' ? cm.confidence : undefined,
                 metadata: {
-                  modelVersion: 'v1.0-conventional-ml',
-                  algorithm: 'Conventional Commit + ML Classifier',
+                  modelVersion: cm.model_version || 'v1.0-conventional-ml',
+                  algorithm: cm.model_algorithm || 'Conventional Commit + ML Classifier',
                   evaluatedAt: new Date().toISOString(),
                 },
               },

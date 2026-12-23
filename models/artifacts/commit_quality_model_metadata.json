@@ -1,0 +1,95 @@
+{
+  "task": "binary_commit_quality_yes_no",
+  "best_model": "random_forest",
+  "split_strategy": "StratifiedShuffleSplit (single repo fallback)",
+  "n_samples": 149,
+  "n_train": 119,
+  "n_test": 30,
+  "label_distribution": {
+    "YES": 77,
+    "NO": 72
+  },
+  "numeric_features": [
+    "msg_length",
+    "has_body",
+    "num_files_changed",
+    "lines_added_commit",
+    "lines_deleted_commit",
+    "is_merge",
+    "has_code_files",
+    "num_code_files",
+    "has_test_files",
+    "num_test_files",
+    "has_doc_files",
+    "num_doc_files",
+    "has_config_files",
+    "num_config_files",
+    "has_generated_files",
+    "num_generated_files",
+    "is_whitespace_or_comment_only"
+  ],
+  "candidates": {
+    "random_forest": {
+      "macro_f1": 1.0,
+      "classification_report": {
+        "NO": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 14.0
+        },
+        "YES": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 16.0
+        },
+        "accuracy": 1.0,
+        "macro avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 30.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 30.0
+        }
+      }
+    },
+    "logistic_regression": {
+      "macro_f1": 1.0,
+      "classification_report": {
+        "NO": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 14.0
+        },
+        "YES": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 16.0
+        },
+        "accuracy": 1.0,
+        "macro avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 30.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 30.0
+        }
+      }
+    }
+  },
+  "mispredictions_count": 0,
+  "mispredictions_csv": "models\\artifacts\\commit_quality_mispredictions.csv"
+}
