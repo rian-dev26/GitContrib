@@ -135,7 +135,7 @@ def build_commit_features(commits_df: pd.DataFrame, files_df: pd.DataFrame) -> p
         }
         
         # File categories in this commit
-        for category in ["code", "test", "doc", "config"]:
+        for category in ["code", "test", "doc", "config", "generated"]:
             if "file_category" in commit_files.columns:
                 cat_files = commit_files[commit_files["file_category"] == category]
                 features[f"has_{category}_files"] = len(cat_files) > 0
@@ -143,6 +143,11 @@ def build_commit_features(commits_df: pd.DataFrame, files_df: pd.DataFrame) -> p
             else:
                 features[f"has_{category}_files"] = False
                 features[f"num_{category}_files"] = 0
+
+        # Diff-level noise signal (optional; populated when git diff inspection is run)
+        features["is_whitespace_or_comment_only"] = bool(
+            commit.get("is_whitespace_or_comment_only", False)
+        )
         
         features_list.append(features)
     

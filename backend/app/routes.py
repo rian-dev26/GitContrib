@@ -15,6 +15,7 @@ from app.database import get_db
 from app.models import AnalysisJob, AnalysisResult, Contributor, Commit, User
 from app.routes_auth import get_optional_current_user
 from app.extraction import analyze_repo
+from app.commit_quality import attach_quality_predictions
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
@@ -130,15 +131,16 @@ async def results(job_id: str, db: Session = Depends(get_db)):
             "first_commit_date": _iso_utc(date_ranges.get((c.result_id, (c.name or c.author_id or "").strip().lower()), [None, None])[0]),
             "last_commit_date": _iso_utc(date_ranges.get((c.result_id, (c.name or c.author_id or "").strip().lower()), [None, None])[1]),
         } for c in contribs],
-        "commits": [{
+        "commits": attach_quality_predictions([{
             "sha": c.sha,
             "message": c.message_subject or "",
             "type": c.predicted_type,
             "author": c.author_name,
             "lines_added": c.lines_added or 0,
             "lines_deleted": c.lines_deleted or 0,
+            "files_changed": c.files_changed or 0,
             "commit_date": _iso_utc(c.commit_date),
-        } for c in commits],
+        } for c in commits]),
     }
 
 
@@ -235,15 +237,16 @@ async def get_repository_detail(
             "first_commit_date": _iso_utc(date_ranges.get((c.result_id, (c.name or c.author_id or "").strip().lower()), [None, None])[0]),
             "last_commit_date": _iso_utc(date_ranges.get((c.result_id, (c.name or c.author_id or "").strip().lower()), [None, None])[1]),
         } for c in contribs],
-        "commits": [{
+        "commits": attach_quality_predictions([{
             "sha": c.sha,
             "message": c.message_subject or "",
             "type": c.predicted_type,
             "author": c.author_name,
             "lines_added": c.lines_added or 0,
             "lines_deleted": c.lines_deleted or 0,
+            "files_changed": c.files_changed or 0,
             "commit_date": _iso_utc(c.commit_date),
-        } for c in commits],
+        } for c in commits]),
     }
 
 
@@ -364,7 +367,7 @@ async def list_commits(
         .limit(2000)
         .all()
     )
-    return [{
+    return attach_quality_predictions([{
         "sha": c.sha,
         "message": c.message_subject or "",
         "type": c.predicted_type,
@@ -372,8 +375,9 @@ async def list_commits(
         "repositoryId": repo_by_result.get(c.result_id, "repo"),
         "lines_added": c.lines_added or 0,
         "lines_deleted": c.lines_deleted or 0,
+        "files_changed": c.files_changed or 0,
         "commit_date": _iso_utc(c.commit_date),
-    } for c in commits]
+    } for c in commits])
 
 
 def _analyze_bg(job_id: str, url: str, limit: int):
