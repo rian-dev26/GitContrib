@@ -64,10 +64,16 @@ function getConfidenceLevel(percent: number): {
 
 export function CommitPredictionCard({ classification }: CommitPredictionCardProps) {
   const isYes = classification?.label === 'YES';
-  const confidencePercent = classification?.confidence
+  const confidencePercent = typeof classification?.confidence === 'number'
     ? Math.round(classification.confidence * 100)
-    : 85;
-  const confidenceInfo = getConfidenceLevel(confidencePercent);
+    : null;
+  const confidenceInfo = confidencePercent !== null
+    ? getConfidenceLevel(confidencePercent)
+    : {
+        label: 'Belum tersedia',
+        desc: 'Model belum mengirim skor keyakinan untuk commit ini.',
+        colorClass: 'text-app-text-secondary',
+      };
 
   const modelVersion = classification?.metadata?.modelVersion || 'v1.0-rf';
   const algorithm =
@@ -170,16 +176,20 @@ export function CommitPredictionCard({ classification }: CommitPredictionCardPro
             <div className="my-2">
               <div className="flex items-baseline justify-between mb-1.5">
                 <span className="text-2xl font-bold text-app-text-primary tabular-nums">
-                  {confidencePercent}%
+                  {confidencePercent !== null ? `${confidencePercent}%` : '—'}
                 </span>
               </div>
               <div className="w-full bg-app-border/60 rounded-full h-2.5 overflow-hidden">
                 <div
                   className={cn(
                     'h-full rounded-full transition-all duration-500',
-                    isYes ? 'bg-emerald-500' : 'bg-rose-500'
+                    confidencePercent === null
+                      ? 'bg-app-border'
+                      : isYes
+                      ? 'bg-emerald-500'
+                      : 'bg-rose-500'
                   )}
-                  style={{ width: `${confidencePercent}%` }}
+                  style={{ width: `${confidencePercent ?? 0}%` }}
                 />
               </div>
             </div>

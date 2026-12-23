@@ -821,7 +821,9 @@ export function CommitsListPage() {
           </thead>
           <tbody className="divide-y divide-slate-200">
             {sorted.map((commit, idx) => {
-              const conf = commit.classification?.confidence ? Math.round(commit.classification.confidence * 100) : 85;
+              const conf = typeof commit.classification?.confidence === 'number'
+                ? Math.round(commit.classification.confidence * 100)
+                : null;
               const isYes = commit.classification?.label === 'YES';
               return (
                 <tr key={commit.id} className={idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'}>
@@ -855,11 +857,11 @@ export function CommitsListPage() {
                   <td className="p-1.5 border border-slate-300 text-center whitespace-nowrap">
                     {isYes ? (
                       <span className="px-1.5 py-0.5 text-[8.5px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 rounded">
-                        YES ({conf}%)
+                        {conf !== null ? `YES (${conf}%)` : 'YES'}
                       </span>
                     ) : (
                       <span className="px-1.5 py-0.5 text-[8.5px] font-bold bg-rose-100 text-rose-800 border border-rose-300 rounded">
-                        NO ({conf}%)
+                        {conf !== null ? `NO (${conf}%)` : 'NO'}
                       </span>
                     )}
                   </td>
