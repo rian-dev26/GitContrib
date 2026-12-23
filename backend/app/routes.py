@@ -435,6 +435,7 @@ def _analyze_bg(job_id: str, url: str, limit: int):
                     predicted_type=cm["type"],
                     lines_added=cm.get("lines_added", 0),
                     lines_deleted=cm.get("lines_deleted", 0),
+                    files_changed=cm.get("files_changed", 0),
                     commit_date=_parse_iso_datetime(cm.get("commit_date")),
                 ))
             
