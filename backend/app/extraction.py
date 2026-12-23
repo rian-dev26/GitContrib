@@ -1,6 +1,7 @@
 """Extract repository and format results."""
 
 import sys
+import tempfile
 from pathlib import Path
 import logging
 
@@ -18,7 +19,7 @@ def analyze_repo(repo_path: Path, repo_name: str, limit: int = 0) -> dict:
     """Extract, analyze, predict."""
     logger.info(f"Extracting {repo_name}...")
     commits_df, files_df, identity_map = extract_repository(
-        repo_path, Path("/tmp"), repo_name, limit=limit
+        repo_path, Path(tempfile.gettempdir()), repo_name, limit=limit
     )
 
     logger.info("Building features...")
@@ -103,6 +104,7 @@ def format_result(commits_df, contrib_features, commit_features, identity_map):
             "type": row.get("predicted_type", "unknown"),
             "lines_added": int(row.get("lines_added_commit", 0)),
             "lines_deleted": int(row.get("lines_deleted_commit", 0)),
+            "files_changed": int(row.get("num_files_changed", 0)),
             "commit_date": commit_date_str,
         })
 
