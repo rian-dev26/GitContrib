@@ -104,25 +104,25 @@ export const analysisService = {
         const backendContribs = await response.json();
         if (Array.isArray(backendContribs)) {
           return backendContribs.map((c: any, idx: number) => {
-            const shortId = `contrib-${idx + 1}`;
-            const totalCommits = c.commits || c.total_commits || 0;
-            const yesCount = typeof c.yes_count === 'number' ? c.yes_count : Math.round(totalCommits * 0.75);
+            const uniqueId = String(c.id || `${c.repositoryId || repositoryId || 'repo'}_${c.author_id || idx + 1}`);
+            const totalCommits = c.commits ?? c.total_commits ?? 0;
+            const yesCount = typeof c.yes_count === 'number' ? c.yes_count : 0;
             const noCount = typeof c.no_count === 'number' ? c.no_count : Math.max(0, totalCommits - yesCount);
             return {
-              id: shortId,
+              id: uniqueId,
               name: c.name || c.author_id,
               username: c.author_id,
-              email: `${c.author_id}@github.com`,
+              email: c.email || `${c.author_id}@users.noreply.github.com`,
               repositoryId: c.repositoryId || repositoryId || 'repo',
               metrics: {
                 totalCommits,
                 classifiedYesCount: yesCount,
                 classifiedNoCount: noCount,
-                yesRatio: totalCommits > 0 ? yesCount / totalCommits : 0.75,
+                yesRatio: totalCommits > 0 ? yesCount / totalCommits : 0,
                 firstCommitDate: c.first_commit_date || '',
                 lastCommitDate: c.last_commit_date || '',
-                totalAdditions: c.lines_added || 100,
-                totalDeletions: c.lines_deleted || 20,
+                totalAdditions: c.lines_added ?? 0,
+                totalDeletions: c.lines_deleted ?? 0,
               },
             };
           });
@@ -193,16 +193,15 @@ export const analysisService = {
         if (Array.isArray(backendCommits)) {
           let list: Commit[] = backendCommits.map((cm: any, idx: number) => {
             const type = (cm.type || '').toLowerCase();
-            const isYes =
-              ['feat', 'fix', 'refactor', 'test', 'perf'].includes(type) ||
-              (type !== 'chore' && type !== 'style' && type !== 'docs');
+            const isYes = ['feat', 'fix', 'refactor', 'test', 'perf'].includes(type);
+            const repoId = cm.repositoryId || repositoryId || 'repo';
             return {
               id: cm.sha || `sha-${idx}`,
               shortSha: (cm.sha || `sha${idx}`).slice(0, 7),
-              repositoryId: cm.repositoryId || repositoryId || 'repo',
-              contributorId: cm.contributorId || `contrib-0`,
+              repositoryId: repoId,
+              contributorId: cm.contributorId || cm.author_id || `${repoId}_unknown`,
               contributorName: cm.author || 'Contributor',
-              contributorEmail: `${cm.author || 'contributor'}@github.com`,
+              contributorEmail: cm.author_email || `${cm.author || 'contributor'}@users.noreply.github.com`,
               message: cm.message || `${cm.type || 'commit'}: update repository code`,
               timestamp: cm.commit_date || cm.timestamp || '',
               stats: {
