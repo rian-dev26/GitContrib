@@ -16,7 +16,7 @@ def fetch_github_usernames(repo_url: Optional[str], token: Optional[str] = None)
     if not repo_url:
         return {}
     
-    match = re.search(r"github\.com[/:]([\\w.\\-]+)/([\\w.\\-]+?)(?:\\.git|/.*)?$", repo_url)
+    match = re.search(r"github\.com[/:]([\w.\-]+)/([\w.\-]+?)(?:\.git|/.*)?$", repo_url)
     if not match:
         return {}
     
