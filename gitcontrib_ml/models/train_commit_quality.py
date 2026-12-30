@@ -23,7 +23,7 @@ from sklearn.model_selection import GroupShuffleSplit, StratifiedShuffleSplit
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-# Features guaranteed to be available consistently at BOTH training and API inference time
+# Features available consistently at BOTH training and API inference time
 # (matches the columns stored in `commits` table and sent by `backend/app/commit_quality.py`).
 NUMERIC_FEATURE_COLS: List[str] = [
     "msg_length",
@@ -31,6 +31,17 @@ NUMERIC_FEATURE_COLS: List[str] = [
     "lines_added_commit",
     "lines_deleted_commit",
     "is_merge",
+    "has_code_files",
+    "num_code_files",
+    "has_test_files",
+    "num_test_files",
+    "has_doc_files",
+    "num_doc_files",
+    "has_config_files",
+    "num_config_files",
+    "has_generated_files",
+    "num_generated_files",
+    "is_whitespace_or_comment_only",
 ]
 
 _NOISE_MSG_RE = r"(?i)(^index on |^on .+: cline checkpoint|^cline checkpoint session=|^untracked files on cline checkpoint)"
@@ -47,6 +58,27 @@ def _normalize_label(val) -> str | None:
     return None
 
 
+def _to_float_series(series: pd.Series) -> pd.Series:
+    """Safely convert booleans, bool strings, and numbers into float 0/1 or numeric values."""
+    def _conv(val):
+        if pd.isna(val):
+            return 0.0
+        if isinstance(val, bool):
+            return 1.0 if val else 0.0
+        if isinstance(val, str):
+            s = val.strip().lower()
+            if s in {"true", "yes", "y", "1"}:
+                return 1.0
+            if s in {"false", "no", "n", "0", ""}:
+                return 0.0
+        try:
+            return float(val)
+        except Exception:
+            return 0.0
+
+    return series.map(_conv).astype(float)
+
+
 def prepare_commit_quality_features(df: pd.DataFrame) -> Tuple[pd.DataFrame, List[str]]:
     """Ensure all expected text and numeric feature columns exist and are clean."""
     X = pd.DataFrame(index=df.index)
@@ -55,7 +87,7 @@ def prepare_commit_quality_features(df: pd.DataFrame) -> Tuple[pd.DataFrame, Lis
     used_numeric: List[str] = []
     for col in NUMERIC_FEATURE_COLS:
         if col in df.columns:
-            X[col] = pd.to_numeric(df[col], errors="coerce").fillna(0).astype(float)
+            X[col] = _to_float_series(df[col])
         else:
             X[col] = 0.0
         used_numeric.append(col)
