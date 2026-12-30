@@ -121,6 +121,17 @@ def format_result(commits_df, contrib_features, commit_features, identity_map):
             "lines_added": int(row.get("lines_added_commit", 0)),
             "lines_deleted": int(row.get("lines_deleted_commit", 0)),
             "files_changed": int(row.get("num_files_changed", 0)),
+            "has_code_files": int(bool(row.get("has_code_files", False))),
+            "num_code_files": int(row.get("num_code_files", 0)),
+            "has_test_files": int(bool(row.get("has_test_files", False))),
+            "num_test_files": int(row.get("num_test_files", 0)),
+            "has_doc_files": int(bool(row.get("has_doc_files", False))),
+            "num_doc_files": int(row.get("num_doc_files", 0)),
+            "has_config_files": int(bool(row.get("has_config_files", False))),
+            "num_config_files": int(row.get("num_config_files", 0)),
+            "has_generated_files": int(bool(row.get("has_generated_files", False))),
+            "num_generated_files": int(row.get("num_generated_files", 0)),
+            "is_whitespace_or_comment_only": int(bool(row.get("is_whitespace_or_comment_only", False))),
             "commit_date": commit_date_str,
         })
 
