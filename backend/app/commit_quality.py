@@ -29,6 +29,17 @@ NUMERIC_COLS = [
     "lines_added_commit",
     "lines_deleted_commit",
     "is_merge",
+    "has_code_files",
+    "num_code_files",
+    "has_test_files",
+    "num_test_files",
+    "has_doc_files",
+    "num_doc_files",
+    "has_config_files",
+    "num_config_files",
+    "has_generated_files",
+    "num_generated_files",
+    "is_whitespace_or_comment_only",
 ]
 
 
@@ -84,16 +95,30 @@ def attach_quality_predictions(commit_dicts: List[Dict]) -> List[Dict]:
         deleted = float(cm.get("lines_deleted") or 0)
         files_changed = float(cm.get("files_changed") or 0)
 
-        rows.append(
-            {
-                "message_subject": msg,
-                "msg_length": float(len(msg)),
-                "num_files_changed": files_changed,
-                "lines_added_commit": added,
-                "lines_deleted_commit": deleted,
-                "is_merge": 1.0 if is_merge else 0.0,
-            }
-        )
+        row = {
+            "message_subject": msg,
+            "msg_length": float(len(msg)),
+            "num_files_changed": files_changed,
+            "lines_added_commit": added,
+            "lines_deleted_commit": deleted,
+            "is_merge": 1.0 if is_merge else 0.0,
+            "has_code_files": float(bool(cm.get("has_code_files") or 0)),
+            "num_code_files": float(cm.get("num_code_files") or 0),
+            "has_test_files": float(bool(cm.get("has_test_files") or 0)),
+            "num_test_files": float(cm.get("num_test_files") or 0),
+            "has_doc_files": float(bool(cm.get("has_doc_files") or 0)),
+            "num_doc_files": float(cm.get("num_doc_files") or 0),
+            "has_config_files": float(bool(cm.get("has_config_files") or 0)),
+            "num_config_files": float(cm.get("num_config_files") or 0),
+            "has_generated_files": float(bool(cm.get("has_generated_files") or 0)),
+            "num_generated_files": float(cm.get("num_generated_files") or 0),
+            "is_whitespace_or_comment_only": float(bool(cm.get("is_whitespace_or_comment_only") or 0)),
+        }
+        expected_numeric = (metadata or {}).get("numeric_features") or NUMERIC_COLS
+        filtered_row = {"message_subject": msg}
+        for col in expected_numeric:
+            filtered_row[col] = row.get(col, 0.0)
+        rows.append(filtered_row)
 
     X = pd.DataFrame(rows)
     try:
