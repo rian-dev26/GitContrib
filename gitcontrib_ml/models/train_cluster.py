@@ -20,7 +20,7 @@ def prepare_clustering_features(features_df: pd.DataFrame) -> tuple:
         - scaler: fitted StandardScaler
     """
     # Select features (exclude identifiers and derived metrics)
-    exclude_cols = ["repo_name", "author_id", "avg_hour", "std_hour"]
+    exclude_cols = ["repo_name", "author_id"]
     feature_cols = [c for c in features_df.columns if c not in exclude_cols]
     
     X = features_df[feature_cols].fillna(0)
@@ -99,7 +99,7 @@ def train_clustering_model(
     scaler_path = output_dir / "contributor_scaler.joblib"
     model_path = output_dir / "contributor_kmeans.joblib"
     features_path = output_dir / "contributor_features_with_clusters.parquet"
-    metadata_path = output_dir / "contributor_model_metadata.json"
+    metadata_path = output_dir / "clustering_model_metadata.json"
     
     joblib.dump(scaler, scaler_path)
     joblib.dump(kmeans, model_path)
@@ -115,7 +115,7 @@ def train_clustering_model(
         "n_samples": len(features_df),
         "n_features": len(feature_cols),
         "feature_names": feature_cols,
-        "silhouette_score": float(silhouette_scores[best_k]),
+        "silhouette_score": float(silhouette_scores[best_k]) if best_k in silhouette_scores else None,
         "silhouette_scores_per_k": {str(k): float(v) for k, v in silhouette_scores.items()},
         "cluster_distribution": {
             str(i): int(count) for i, count in enumerate(np.bincount(clusters))
