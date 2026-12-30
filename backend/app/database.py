@@ -119,5 +119,27 @@ def init_db():
                     with engine.begin() as conn:
                         conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN user_id VARCHAR(64) NULL"))
                     logger.info(f"Added user_id column to {table_name}")
+
+        # Ensure file-category feature columns exist on commits table for ML quality classification
+        if inspector.has_table("commits"):
+            commit_cols = {c["name"] for c in inspector.get_columns("commits")}
+            new_commit_cols = (
+                "has_code_files",
+                "num_code_files",
+                "has_test_files",
+                "num_test_files",
+                "has_doc_files",
+                "num_doc_files",
+                "has_config_files",
+                "num_config_files",
+                "has_generated_files",
+                "num_generated_files",
+                "is_whitespace_or_comment_only",
+            )
+            for col_name in new_commit_cols:
+                if col_name not in commit_cols:
+                    with engine.begin() as conn:
+                        conn.execute(text(f"ALTER TABLE commits ADD COLUMN {col_name} INTEGER DEFAULT 0"))
+                    logger.info(f"Added {col_name} column to commits")
     except Exception as e:
         logger.warning(f"Column migration check skipped: {e}")
