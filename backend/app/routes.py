@@ -9,6 +9,8 @@ import tempfile
 import subprocess
 import logging
 from datetime import datetime
+from urllib.parse import urlparse
+import re
 
 from app.schemas import AnalyzeRepoRequest, AnalysisJobResponse
 from app.database import get_db
@@ -21,6 +23,60 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
 
 
+def _validate_repo_url(repo_url: str) -> str:
+    """Validate repository URL to allow only safe http(s) git URLs."""
+    url = (repo_url or "").strip()
+    if not url or url.startswith("-"):
+        raise HTTPException(status_code=400, detail="URL repository tidak valid.")
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise HTTPException(
+            status_code=400,
+            detail="URL repository harus menggunakan protokol http:// atau https:// yang valid.",
+        )
+    if re.search(r"[\s\x00-\x1f]", url):
+        raise HTTPException(status_code=400, detail="URL repository mengandung karakter tidak valid.")
+    return url
+
+
+def _parse_repo_full_name(repo_url: Optional[str], fallback_name: str) -> str:
+    """Extract owner/repo from GitHub or generic git URL."""
+    if not repo_url:
+        return fallback_name
+    cleaned = repo_url.strip().rstrip("/")
+    if cleaned.endswith(".git"):
+        cleaned = cleaned[:-4]
+    parsed = urlparse(cleaned)
+    parts = [p for p in parsed.path.split("/") if p]
+    if len(parts) >= 2:
+        return f"{parts[-2]}/{parts[-1]}"
+    return fallback_name
+
+
+def _serialize_commit_dicts(commits: List[Commit], repo_by_result: Optional[dict] = None, contrib_id_map: Optional[dict] = None) -> List[dict]:
+    """Serialize Commit ORM objects and attach ML quality predictions."""
+    raw = []
+    for c in commits:
+        item = {
+            "sha": c.sha,
+            "message": c.message_subject or "",
+            "type": c.predicted_type,
+            "author": c.author_name,
+            "author_id": c.author_id,
+            "lines_added": c.lines_added or 0,
+            "lines_deleted": c.lines_deleted or 0,
+            "files_changed": c.files_changed or 0,
+            "commit_date": _iso_utc(c.commit_date),
+        }
+        if repo_by_result is not None:
+            item["repositoryId"] = repo_by_result.get(c.result_id, "repo")
+        if contrib_id_map is not None:
+            key = (c.result_id, (c.author_name or "").strip().lower())
+            item["contributorId"] = contrib_id_map.get(key)
+        raw.append(item)
+    return attach_quality_predictions(raw)
+
+
 @router.post("/analyze", response_model=AnalysisJobResponse)
 async def analyze(
     req: AnalyzeRepoRequest,
@@ -29,29 +85,38 @@ async def analyze(
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
     """Start analysis job."""
+    validated_url = _validate_repo_url(req.repo_url)
+    repo_name = validated_url.rstrip("/").split("/")[-1].replace(".git", "")
     job_id = str(uuid.uuid4())
     job = AnalysisJob(
         job_id=job_id,
         user_id=current_user.id if current_user else None,
-        repo_url=req.repo_url,
-        repo_name=req.repo_url.split("/")[-1].replace(".git", ""),
+        repo_url=validated_url,
+        repo_name=repo_name,
     )
     db.add(job)
     db.commit()
     
-    bg.add_task(_analyze_bg, job_id, req.repo_url, req.limit or 0)
+    bg.add_task(_analyze_bg, job_id, validated_url, req.limit or 0)
     
     return AnalysisJobResponse(
-        job_id=job_id, repo_url=req.repo_url, repo_name=job.repo_name,
+        job_id=job_id, repo_url=validated_url, repo_name=job.repo_name,
         status="pending", progress=0.0, created_at=job.created_at,
     )
 
 
 @router.get("/jobs/{job_id}", response_model=AnalysisJobResponse)
-async def status(job_id: str, db: Session = Depends(get_db)):
+async def status(
+    job_id: str,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user),
+):
     """Get job status."""
     clean_id = job_id.replace("job-", "")
-    job = db.query(AnalysisJob).filter(AnalysisJob.job_id == clean_id).first()
+    query = db.query(AnalysisJob).filter(AnalysisJob.job_id == clean_id)
+    if current_user:
+        query = query.filter(AnalysisJob.user_id == current_user.id)
+    job = query.first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     return AnalysisJobResponse(
@@ -102,13 +167,20 @@ def _commit_date_range_by_author(commits: List[Commit]):
 
 
 @router.get("/results/{job_id}")
-async def results(job_id: str, db: Session = Depends(get_db)):
+async def results(
+    job_id: str,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user),
+):
     """Get analysis result."""
     clean_id = job_id.replace("job-", "")
-    res = db.query(AnalysisResult).filter(
+    query = db.query(AnalysisResult).filter(
         (AnalysisResult.job_id == clean_id) | 
         (AnalysisResult.result_id == clean_id)
-    ).first()
+    )
+    if current_user:
+        query = query.filter(AnalysisResult.user_id == current_user.id)
+    res = query.first()
     if not res:
         raise HTTPException(status_code=404, detail="Result not found")
     
@@ -117,11 +189,16 @@ async def results(job_id: str, db: Session = Depends(get_db)):
         Commit.commit_date.desc(), Commit.created_at.desc()
     ).all()
     date_ranges = _commit_date_range_by_author(commits)
+    contrib_id_map = {
+        (c.result_id, (c.name or c.author_id or "").strip().lower()): c.contributor_id
+        for c in contribs
+    }
     
     return {
         "repo_name": res.repo_name,
         "summary": res.summary,
         "contributors": [{
+            "id": c.contributor_id,
             "author_id": c.author_id,
             "name": c.name,
             "cluster": c.cluster,
@@ -131,16 +208,7 @@ async def results(job_id: str, db: Session = Depends(get_db)):
             "first_commit_date": _iso_utc(date_ranges.get((c.result_id, (c.name or c.author_id or "").strip().lower()), [None, None])[0]),
             "last_commit_date": _iso_utc(date_ranges.get((c.result_id, (c.name or c.author_id or "").strip().lower()), [None, None])[1]),
         } for c in contribs],
-        "commits": attach_quality_predictions([{
-            "sha": c.sha,
-            "message": c.message_subject or "",
-            "type": c.predicted_type,
-            "author": c.author_name,
-            "lines_added": c.lines_added or 0,
-            "lines_deleted": c.lines_deleted or 0,
-            "files_changed": c.files_changed or 0,
-            "commit_date": _iso_utc(c.commit_date),
-        } for c in commits]),
+        "commits": _serialize_commit_dicts(commits, contrib_id_map=contrib_id_map),
     }
 
 
@@ -169,11 +237,12 @@ async def list_repositories(
     repos = []
     for r in results:
         job = db.query(AnalysisJob).filter(AnalysisJob.job_id == r.job_id).first()
+        repo_url = job.repo_url if job else f"https://github.com/{r.repo_name}"
         repos.append({
             "id": f"job-{r.job_id}",
             "name": r.repo_name,
-            "fullName": f"repo/{r.repo_name}",
-            "url": job.repo_url if job else f"https://github.com/{r.repo_name}",
+            "fullName": _parse_repo_full_name(repo_url, r.repo_name),
+            "url": repo_url,
             "defaultBranch": "main",
             "isPrivate": False,
             "createdAt": r.created_at.isoformat() if r.created_at else datetime.utcnow().isoformat(),
@@ -208,17 +277,22 @@ async def get_repository_detail(
         raise HTTPException(status_code=404, detail="Repository not found")
     
     job = db.query(AnalysisJob).filter(AnalysisJob.job_id == res.job_id).first()
+    repo_url = job.repo_url if job else f"https://github.com/{res.repo_name}"
     contribs = db.query(Contributor).filter(Contributor.result_id == res.result_id).all()
     commits = db.query(Commit).filter(Commit.result_id == res.result_id).order_by(
         Commit.commit_date.desc(), Commit.created_at.desc()
     ).all()
     date_ranges = _commit_date_range_by_author(commits)
+    contrib_id_map = {
+        (c.result_id, (c.name or c.author_id or "").strip().lower()): c.contributor_id
+        for c in contribs
+    }
     
     return {
         "id": f"job-{res.job_id}",
         "name": res.repo_name,
-        "fullName": f"repo/{res.repo_name}",
-        "url": job.repo_url if job else f"https://github.com/{res.repo_name}",
+        "fullName": _parse_repo_full_name(repo_url, res.repo_name),
+        "url": repo_url,
         "defaultBranch": "main",
         "createdAt": res.created_at.isoformat() if res.created_at else datetime.utcnow().isoformat(),
         "lastAnalyzedAt": res.created_at.isoformat() if res.created_at else datetime.utcnow().isoformat(),
@@ -228,6 +302,7 @@ async def get_repository_detail(
             "branchesCount": 1,
         },
         "contributors": [{
+            "id": c.contributor_id,
             "author_id": c.author_id,
             "name": c.name,
             "cluster": c.cluster,
@@ -237,16 +312,7 @@ async def get_repository_detail(
             "first_commit_date": _iso_utc(date_ranges.get((c.result_id, (c.name or c.author_id or "").strip().lower()), [None, None])[0]),
             "last_commit_date": _iso_utc(date_ranges.get((c.result_id, (c.name or c.author_id or "").strip().lower()), [None, None])[1]),
         } for c in contribs],
-        "commits": attach_quality_predictions([{
-            "sha": c.sha,
-            "message": c.message_subject or "",
-            "type": c.predicted_type,
-            "author": c.author_name,
-            "lines_added": c.lines_added or 0,
-            "lines_deleted": c.lines_deleted or 0,
-            "files_changed": c.files_changed or 0,
-            "commit_date": _iso_utc(c.commit_date),
-        } for c in commits]),
+        "commits": _serialize_commit_dicts(commits, contrib_id_map=contrib_id_map),
     }
 
 
@@ -283,15 +349,26 @@ async def list_contributors(
     contribs = db.query(Contributor).filter(Contributor.result_id.in_(target_result_ids)).all()
     commits = db.query(Commit).filter(Commit.result_id.in_(target_result_ids)).all()
 
-    yes_types = {"feat", "fix", "refactor", "test", "perf"}
-    no_only_types = {"chore", "style", "docs"}
+    # Score commits with the same ML commit quality classifier used by /api/commits
+    scored_commits = attach_quality_predictions([{
+        "result_id": cm.result_id,
+        "author": cm.author_name,
+        "message": cm.message_subject or "",
+        "type": cm.predicted_type,
+        "lines_added": cm.lines_added or 0,
+        "lines_deleted": cm.lines_deleted or 0,
+        "files_changed": cm.files_changed or 0,
+    } for cm in commits])
 
-    # Aggregate YES/NO per (result_id, author_name_lower)
+    yes_types = {"feat", "fix", "refactor", "test", "perf"}
     counts_by_author = {}
-    for cm in commits:
-        key = (cm.result_id, (cm.author_name or "").strip().lower())
-        t = (cm.predicted_type or "").lower()
-        is_yes = (t in yes_types) or (t not in no_only_types)
+    for cm in scored_commits:
+        key = (cm["result_id"], (cm.get("author") or "").strip().lower())
+        q_label = (cm.get("quality_label") or "").upper()
+        if q_label in ("YES", "NO"):
+            is_yes = q_label == "YES"
+        else:
+            is_yes = (cm.get("type") or "").lower() in yes_types
         entry = counts_by_author.setdefault(key, {"yes": 0, "no": 0})
         if is_yes:
             entry["yes"] += 1
@@ -309,9 +386,10 @@ async def list_contributors(
         if stat and (stat["yes"] + stat["no"]) > 0:
             sample_total = stat["yes"] + stat["no"]
             yes_count = stat["yes"] if sample_total == total else round(total * (stat["yes"] / sample_total))
+            no_count = max(0, total - yes_count)
         else:
-            yes_count = round(total * 0.75)
-        no_count = max(0, total - yes_count)
+            yes_count = 0
+            no_count = 0
 
         output.append({
             "id": c.contributor_id,
@@ -360,6 +438,12 @@ async def list_commits(
     target_result_ids = [r.result_id for r in target_results]
     repo_by_result = {r.result_id: f"job-{r.job_id}" for r in target_results}
 
+    contribs = db.query(Contributor).filter(Contributor.result_id.in_(target_result_ids)).all()
+    contrib_id_map = {
+        (c.result_id, (c.name or c.author_id or "").strip().lower()): c.contributor_id
+        for c in contribs
+    }
+
     commits = (
         db.query(Commit)
         .filter(Commit.result_id.in_(target_result_ids))
@@ -367,17 +451,7 @@ async def list_commits(
         .limit(2000)
         .all()
     )
-    return attach_quality_predictions([{
-        "sha": c.sha,
-        "message": c.message_subject or "",
-        "type": c.predicted_type,
-        "author": c.author_name,
-        "repositoryId": repo_by_result.get(c.result_id, "repo"),
-        "lines_added": c.lines_added or 0,
-        "lines_deleted": c.lines_deleted or 0,
-        "files_changed": c.files_changed or 0,
-        "commit_date": _iso_utc(c.commit_date),
-    } for c in commits])
+    return _serialize_commit_dicts(commits, repo_by_result=repo_by_result, contrib_id_map=contrib_id_map)
 
 
 def _analyze_bg(job_id: str, url: str, limit: int):
@@ -392,7 +466,7 @@ def _analyze_bg(job_id: str, url: str, limit: int):
         
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp) / "repo"
-            subprocess.run(["git", "clone", "--quiet", url, str(repo)], check=True, timeout=300)
+            subprocess.run(["git", "clone", "--quiet", "--", url, str(repo)], check=True, timeout=300)
             job.progress = 40.0
             db.commit()
             
