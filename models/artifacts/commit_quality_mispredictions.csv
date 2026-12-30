@@ -1,8 +1,190 @@
 sha,repo_name,author_id,author_name,message_subject,message_body,msg_length,has_body,num_files_changed,lines_added_commit,lines_deleted_commit,is_merge,is_bot,has_code_files,num_code_files,has_test_files,num_test_files,has_doc_files,num_doc_files,has_config_files,num_config_files,has_generated_files,num_generated_files,is_whitespace_or_comment_only,gitbro_label,category,confidence,needs_review,reason,label,label_source,date,human_label,hash,author,message,_label,true_label,predicted_label,prob_yes
-bb4be85f88aa6535bcebf2cf2f7ea5661d8b45b5,django__django,68703331+UnknownPlatypus@users.noreply.github.com,Thibaut Decombe,Fixed incorrect imports in doc examples.,,40,False,2,5,3,False,True,False,0,False,0,True,2,False,0,False,0,False,NO,Dokumentasi ringan / Typo,medium,True,"Perubahan dokumentasi ringan (8 baris) di cache.txt, aggregation.txt.",NO,gitbro_auto,,,,,,NO,NO,YES,0.85
-38c449f80b735ee6dde70075b126e5de17c137a7,django__django,jacobtylerwalls@gmail.com,Jacob Walls,Refs #37436 -- Removed ordering assumption from defer() test.,,61,False,1,1,1,False,False,True,1,False,0,False,0,False,0,False,0,False,YES,Fitur pengguna / Lainnya,low,True,Perubahan kecil (2 baris) di tests.py; perlu tinjauan manusia apakah berdampak pada perilaku produk.,YES,gitbro_auto,,,,,,YES,YES,NO,0.355
-e27242fec76f0df6d862e35be11ded8cf1d98715,django__django,carlton.gibson@noumenal.es,Carlton Gibson,Updated asgiref dependency.,,27,False,5,5,5,False,False,False,0,False,0,True,4,True,1,False,0,False,NO,Perubahan minor / Format,low,True,"Perubahan pada file non-kode (10 baris) di unit-tests.txt, 6.2.txt, pyproject.toml (+2 file lainnya); perlu tinjauan manual.",NO,gitbro_auto,,,,,,NO,NO,YES,0.91
-b2ad2038bbb2edd508b880d214cc6d5db4055483,django__django,utsavpal2004@gmail.com,utsav-pal,Refs #37565 -- Added bullet style check to docs/lint.py.,"Co-authored-by: Tim Schilling <schilling711@gmail.com>
-",56,True,2,29,0,False,False,True,1,False,0,True,1,False,0,False,0,False,YES,Dokumentasi teknis,high,False,Mengubah logika/implementasi kode (23 baris non-komentar) di lint.py.,YES,gitbro_auto,,,,,,YES,YES,NO,0.49
-56b3b1bf02099ec86c6a4ef7ed17dd674689cedd,django__django,221604977+Abhijeetb0@users.noreply.github.com,Abhijeet Bharti,Fixed #37600 -- Doc'd installation of doc requirements in docs/README.rst.,,74,False,1,2,1,False,True,False,0,False,0,True,1,False,0,False,0,False,NO,Dokumentasi ringan / Typo,high,False,Perubahan dokumentasi ringan (1 baris) di README.rst.,NO,gitbro_auto,,,,,,NO,NO,YES,0.515
-b9851c9c6866103e3098311004fc06a00d810a8c,GitContrib,cristgarciapasaribu@gmail.com,Crist-afk,Popup Peringatan Keamanan Akun sudah dihilangkan dengan menghapus pemanggilan komponen DefaultPasswordWarningModal di AppLayout.tsx.,,132,False,1,0,2,False,False,True,1,False,0,False,0,False,0,False,0,False,YES,Fitur pengguna / Lainnya,medium,True,Mengubah logika/implementasi kode (2 baris non-komentar) di AppLayout.tsx.,YES,human_verified,2026-12-23T08:19:34+07:00,YES,b9851c9c6866103e3098311004fc06a00d810a8c,Crist-afk,Popup Peringatan Keamanan Akun sudah dihilangkan dengan menghapus pemanggilan komponen DefaultPasswordWarningModal di AppLayout.tsx.,YES,YES,NO,0.43
+a2a3b8d52da6b0b4b678e5a6bb08f3da12e9c9b4,celery__celery,85530441+marianoInsa@users.noreply.github.com,Mariano Insaurralde,docs: explain gc.freeze() for prefork memory sharing (#11173),"* docs: explain gc.freeze() for prefork memory sharing
+
+* docs: clarify prefork memory sharing
+
+---------
+
+Co-authored-by: Asif Saif Uddin {""Auvi"":""অভি""} <auvipy@gmail.com>",61,True,1,131,0,False,False,False,0,False,0,True,1,False,0,False,0,False,YES,Dokumentasi teknis,medium,true,Menambah/mengubah dokumentasi teknis substansial (97 baris) di optimizing.rst.,YES,gitbro_auto,,,,,,YES,YES,NO,0.12975204761433076
+6567f80dc103bccc23cad17de2f2e567d1f00716,celery__celery,auvipy@gmail.com,"Asif Saif Uddin {""Auvi"":""অভি""}",Initial documentation for LavinMQ (#11179),"* Initial documentation for LavinMQ
+
+* updated lavinMQ doc page
+
+* Revise LavinMQ documentation for accuracy and detail
+
+Updated LavinMQ documentation for clarity and consistency, including installation instructions, user setup, and queue features.",42,True,3,219,16,False,False,False,0,False,0,True,3,False,0,False,0,False,YES,Skema database,medium,true,"Menambah/mengubah dokumentasi teknis substansial (150 baris) di index.rst, lavinmq.rst, introduction.rst.",YES,gitbro_auto,,,,,,YES,YES,NO,0.11256912208472765
+26ac5f57add029f77c4c667ebc944b78a53e04d8,celery__celery,78426158+SIBTAIN-ASAD@users.noreply.github.com,Muhammad Sibtain Asad,docs: explain dynamic task replacement workflows (#11000),"* docs: explain dynamic task replacement workflows
+
+* docs: address task replacement review feedback
+
+---------
+
+Co-authored-by: Asif Saif Uddin {""Auvi"":""অভি""} <auvipy@gmail.com>",57,True,1,50,0,False,False,False,0,False,0,True,1,False,0,False,0,False,YES,Dokumentasi teknis,medium,true,Menambah/mengubah dokumentasi teknis substansial (35 baris) di canvas.rst.,YES,gitbro_auto,,,,,,YES,YES,NO,0.12701956504996334
+2af69245fdcee72e9d4ce4fd85f3a9875a463643,expressjs__express,49699333+dependabot[bot]@users.noreply.github.com,dependabot[bot],build(deps): bump the github-actions group across 1 directory with 5 updates (#7678),"Bumps the github-actions group with 5 updates in the / directory:
+
+| Package | From | To |
+| --- | --- | --- |
+| [actions/setup-node](https://github.com/actions/setup-node) | `7.1.0` | `7.2.0` |
+| [github/codeql-action/init](https://github.com/github/codeql-action) | `4.39.1` | `4.39.7` |
+| [github/codeql-action/analyze](https://github.com/github/codeql-action) | `4.39.1` | `4.39.7` |
+| [ossf/scorecard-action](https://github.com/ossf/scorecard-action) | `2.5.0` | `2.6.0` |
+| [github/codeql-action/upload-sarif](https://github.com/github/codeql-action) | `4.39.1` | `4.39.7` |
+
+
+
+Updates `actions/setup-node` from 7.1.0 to 7.2.0
+- [Release notes](https://github.com/actions/setup-node/releases)
+- [Commits](https://github.com/actions/setup-node/compare/v7.1.0...8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+
+Updates `github/codeql-action/init` from 4.39.1 to 4.39.7
+- [Release notes](https://github.com/github/codeql-action/releases)
+- [Changelog](https://github.com/github/codeql-action/blob/main/CHANGELOG.md)
+- [Commits](https://github.com/github/codeql-action/compare/9b3254085494b55a0f7c4c2b3d2d52cc712ce370...536ab0cf61cdc964bbc218ac93b5274e7c297b2c)
+
+Updates `github/codeql-action/analyze` from 4.39.1 to 4.39.7
+- [Release notes](https://github.com/github/codeql-action/releases)
+- [Changelog](https://github.com/github/codeql-action/blob/main/CHANGELOG.md)
+- [Commits](https://github.com/github/codeql-action/compare/9b3254085494b55a0f7c4c2b3d2d52cc712ce370...536ab0cf61cdc964bbc218ac93b5274e7c297b2c)
+
+Updates `ossf/scorecard-action` from 2.5.0 to 2.6.0
+- [Release notes](https://github.com/ossf/scorecard-action/releases)
+- [Changelog](https://github.com/ossf/scorecard-action/blob/main/RELEASE.md)
+- [Commits](https://github.com/ossf/scorecard-action/compare/fa7117db83c52d787ae5a89f350999701505d78e...23f22cd43608bae7a1f1fa2603d7314dee9538a5)
+
+Updates `github/codeql-action/upload-sarif` from 4.39.1 to 4.39.7
+- [Release notes](https://github.com/github/codeql-action/releases)
+- [Changelog](https://github.com/github/codeql-action/blob/main/CHANGELOG.md)
+- [Commits](https://github.com/github/codeql-action/compare/9b3254085494b55a0f7c4c2b3d2d52cc712ce370...536ab0cf61cdc964bbc218ac93b5274e7c297b2c)
+
+---
+updated-dependencies:
+- dependency-name: actions/setup-node
+  dependency-version: 7.2.0
+  dependency-type: direct:production
+  update-type: version-update:semver-minor
+  dependency-group: github-actions
+- dependency-name: github/codeql-action/init
+  dependency-version: 4.39.7
+  dependency-type: direct:production
+  update-type: version-update:semver-patch
+  dependency-group: github-actions
+- dependency-name: github/codeql-action/analyze
+  dependency-version: 4.39.7
+  dependency-type: direct:production
+  update-type: version-update:semver-patch
+  dependency-group: github-actions
+- dependency-name: ossf/scorecard-action
+  dependency-version: 2.6.0
+  dependency-type: direct:production
+  update-type: version-update:semver-minor
+  dependency-group: github-actions
+- dependency-name: github/codeql-action/upload-sarif
+  dependency-version: 4.39.7
+  dependency-type: direct:production
+  update-type: version-update:semver-patch
+  dependency-group: github-actions
+...
+
+Signed-off-by: dependabot[bot] <support@github.com>
+Co-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",84,True,5,8,8,False,True,False,0,False,0,False,0,True,5,False,0,False,YES,Dependensi,medium,true,"Mengubah konfigurasi/infrastruktur (16 baris) di ci.yml, codeql.yml, legacy.yml (+2 file lainnya).",YES,gitbro_auto,,,,,,YES,YES,NO,0.2559494138767906
+e1464d8adf6766981c3f0ef11789c3c0b46efc64,expressjs__express,meshivam81@gmail.com,Shivam Sharma,ci: build with node v27 (#7573),"* ci: add Node.js alpha workflow
+
+* ci: simplify the Node.js alpha workflow
+
+- setup-node 7.2.0 supports `allow-alpha`, so request Node.js 27
+  directly instead of using `latest` with a version check. `latest`
+  excludes alpha releases since that version.
+- remove steps that are not needed here: npm log level, version output
+  and coverage
+- only run on pushes to master
+
+---------
+
+Co-authored-by: Sebastian Beltran <bjohansebas@gmail.com>",31,True,1,54,0,False,False,False,0,False,0,False,0,True,1,False,0,False,YES,Fitur pengguna / Lainnya,medium,true,Mengubah konfigurasi/infrastruktur (39 baris) di alpha.yml.,YES,gitbro_auto,,,,,,YES,YES,NO,0.10156331508141485
+6389ae5e397acf28dd66765fbcd9c487f7a61e17,expressjs__express,49699333+dependabot[bot]@users.noreply.github.com,dependabot[bot],build(deps): bump the github-actions group with 7 updates (#7575),"Bumps the github-actions group with 7 updates:
+
+| Package | From | To |
+| --- | --- | --- |
+| [actions/setup-node](https://github.com/actions/setup-node) | `7.0.0` | `7.1.0` |
+| [actions/upload-artifact](https://github.com/actions/upload-artifact) | `7.0.1` | `7.0.2` |
+| [actions/download-artifact](https://github.com/actions/download-artifact) | `8.0.1` | `8.0.2` |
+| [github/codeql-action/init](https://github.com/github/codeql-action) | `4.38.2` | `4.39.1` |
+| [github/codeql-action/analyze](https://github.com/github/codeql-action) | `4.38.2` | `4.39.1` |
+| [ossf/scorecard-action](https://github.com/ossf/scorecard-action) | `2.4.4` | `2.5.0` |
+| [github/codeql-action/upload-sarif](https://github.com/github/codeql-action) | `4.38.2` | `4.39.1` |
+
+
+Updates `actions/setup-node` from 7.0.0 to 7.1.0
+- [Release notes](https://github.com/actions/setup-node/releases)
+- [Commits](https://github.com/actions/setup-node/compare/820762786026740c76f36085b0efc47a31fe5020...949feb2413d6458794dcd2491c4babbbce0c15c1)
+
+Updates `actions/upload-artifact` from 7.0.1 to 7.0.2
+- [Release notes](https://github.com/actions/upload-artifact/releases)
+- [Commits](https://github.com/actions/upload-artifact/compare/043fb46d1a93c77aae656e7c1c64a875d1fc6a0a...cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+
+Updates `actions/download-artifact` from 8.0.1 to 8.0.2
+- [Release notes](https://github.com/actions/download-artifact/releases)
+- [Commits](https://github.com/actions/download-artifact/compare/3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c...9000827ccba6bdab643e8b6fd33ac0654aef8333)
+
+Updates `github/codeql-action/init` from 4.38.2 to 4.39.1
+- [Release notes](https://github.com/github/codeql-action/releases)
+- [Changelog](https://github.com/github/codeql-action/blob/main/CHANGELOG.md)
+- [Commits](https://github.com/github/codeql-action/compare/2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2...9b3254085494b55a0f7c4c2b3d2d52cc712ce370)
+
+Updates `github/codeql-action/analyze` from 4.38.2 to 4.39.1
+- [Release notes](https://github.com/github/codeql-action/releases)
+- [Changelog](https://github.com/github/codeql-action/blob/main/CHANGELOG.md)
+- [Commits](https://github.com/github/codeql-action/compare/2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2...9b3254085494b55a0f7c4c2b3d2d52cc712ce370)
+
+Updates `ossf/scorecard-action` from 2.4.4 to 2.5.0
+- [Release notes](https://github.com/ossf/scorecard-action/releases)
+- [Changelog](https://github.com/ossf/scorecard-action/blob/main/RELEASE.md)
+- [Commits](https://github.com/ossf/scorecard-action/compare/2d1146689b8cda280b9bc96326124645441f03bc...fa7117db83c52d787ae5a89f350999701505d78e)
+
+Updates `github/codeql-action/upload-sarif` from 4.38.2 to 4.39.1
+- [Release notes](https://github.com/github/codeql-action/releases)
+- [Changelog](https://github.com/github/codeql-action/blob/main/CHANGELOG.md)
+- [Commits](https://github.com/github/codeql-action/compare/2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2...9b3254085494b55a0f7c4c2b3d2d52cc712ce370)
+
+---
+updated-dependencies:
+- dependency-name: actions/setup-node
+  dependency-version: 7.1.0
+  dependency-type: direct:production
+  update-type: version-update:semver-minor
+  dependency-group: github-actions
+- dependency-name: actions/upload-artifact
+  dependency-version: 7.0.2
+  dependency-type: direct:production
+  update-type: version-update:semver-patch
+  dependency-group: github-actions
+- dependency-name: actions/download-artifact
+  dependency-version: 8.0.2
+  dependency-type: direct:production
+  update-type: version-update:semver-patch
+  dependency-group: github-actions
+- dependency-name: github/codeql-action/init
+  dependency-version: 4.39.1
+  dependency-type: direct:production
+  update-type: version-update:semver-minor
+  dependency-group: github-actions
+- dependency-name: github/codeql-action/analyze
+  dependency-version: 4.39.1
+  dependency-type: direct:production
+  update-type: version-update:semver-minor
+  dependency-group: github-actions
+- dependency-name: ossf/scorecard-action
+  dependency-version: 2.5.0
+  dependency-type: direct:production
+  update-type: version-update:semver-minor
+  dependency-group: github-actions
+- dependency-name: github/codeql-action/upload-sarif
+  dependency-version: 4.39.1
+  dependency-type: direct:production
+  update-type: version-update:semver-minor
+  dependency-group: github-actions
+...
+
+Signed-off-by: dependabot[bot] <support@github.com>
+Co-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",65,True,5,13,13,False,True,False,0,False,0,False,0,True,5,False,0,False,YES,Dependensi,medium,true,"Mengubah konfigurasi/infrastruktur (26 baris) di ci.yml, codeql.yml, legacy.yml (+2 file lainnya).",YES,gitbro_auto,,,,,,YES,YES,NO,0.24235323551279736
+3ce6d0eb86e9d93529ff3191c6bb5db8ce6e72c8,expressjs__express,ulisesgascongonzalez@gmail.com,Ulises Gascón,ci: add npm staged publication with dist-tag support (#7464),Co-authored-by: krzysdz <12915102+krzysdz@users.noreply.github.com>,60,True,1,78,0,False,False,False,0,False,0,False,0,True,1,False,0,False,YES,Fitur pengguna / Lainnya,medium,true,Mengubah konfigurasi/infrastruktur (54 baris) di npm-publish.yml.,YES,gitbro_auto,,,,,,YES,YES,NO,0.16352065329343693
