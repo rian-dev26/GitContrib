@@ -47,9 +47,14 @@ def classify_file(file_path: str) -> str:
     if is_generated_file(path_lower):
         return "generated"
 
-    # Test files
-    if any(x in path_lower for x in ["/test/", "/tests/", "_test.", ".test.", 
-                                      "/spec/", "/__tests__/", "_spec."]):
+    # Test files (supports directories, suffixes, and standalone tests.py / test_*.py)
+    basename = path_lower.rsplit("/", 1)[-1]
+    if (
+        any(x in path_lower for x in ["/test/", "/tests/", "_test.", ".test.",
+                                      "/spec/", "/__tests__/", "_spec."])
+        or basename in {"test.py", "tests.py", "conftest.py"}
+        or (basename.startswith("test_") and basename.endswith(".py"))
+    ):
         return "test"
     
     # Documentation
