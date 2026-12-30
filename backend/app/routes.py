@@ -66,6 +66,17 @@ def _serialize_commit_dicts(commits: List[Commit], repo_by_result: Optional[dict
             "lines_added": c.lines_added or 0,
             "lines_deleted": c.lines_deleted or 0,
             "files_changed": c.files_changed or 0,
+            "has_code_files": c.has_code_files or 0,
+            "num_code_files": c.num_code_files or 0,
+            "has_test_files": c.has_test_files or 0,
+            "num_test_files": c.num_test_files or 0,
+            "has_doc_files": c.has_doc_files or 0,
+            "num_doc_files": c.num_doc_files or 0,
+            "has_config_files": c.has_config_files or 0,
+            "num_config_files": c.num_config_files or 0,
+            "has_generated_files": c.has_generated_files or 0,
+            "num_generated_files": c.num_generated_files or 0,
+            "is_whitespace_or_comment_only": c.is_whitespace_or_comment_only or 0,
             "commit_date": _iso_utc(c.commit_date),
         }
         if repo_by_result is not None:
@@ -358,6 +369,17 @@ async def list_contributors(
         "lines_added": cm.lines_added or 0,
         "lines_deleted": cm.lines_deleted or 0,
         "files_changed": cm.files_changed or 0,
+        "has_code_files": cm.has_code_files or 0,
+        "num_code_files": cm.num_code_files or 0,
+        "has_test_files": cm.has_test_files or 0,
+        "num_test_files": cm.num_test_files or 0,
+        "has_doc_files": cm.has_doc_files or 0,
+        "num_doc_files": cm.num_doc_files or 0,
+        "has_config_files": cm.has_config_files or 0,
+        "num_config_files": cm.num_config_files or 0,
+        "has_generated_files": cm.has_generated_files or 0,
+        "num_generated_files": cm.num_generated_files or 0,
+        "is_whitespace_or_comment_only": cm.is_whitespace_or_comment_only or 0,
     } for cm in commits])
 
     yes_types = {"feat", "fix", "refactor", "test", "perf"}
@@ -510,6 +532,17 @@ def _analyze_bg(job_id: str, url: str, limit: int):
                     lines_added=cm.get("lines_added", 0),
                     lines_deleted=cm.get("lines_deleted", 0),
                     files_changed=cm.get("files_changed", 0),
+                    has_code_files=cm.get("has_code_files", 0),
+                    num_code_files=cm.get("num_code_files", 0),
+                    has_test_files=cm.get("has_test_files", 0),
+                    num_test_files=cm.get("num_test_files", 0),
+                    has_doc_files=cm.get("has_doc_files", 0),
+                    num_doc_files=cm.get("num_doc_files", 0),
+                    has_config_files=cm.get("has_config_files", 0),
+                    num_config_files=cm.get("num_config_files", 0),
+                    has_generated_files=cm.get("has_generated_files", 0),
+                    num_generated_files=cm.get("num_generated_files", 0),
+                    is_whitespace_or_comment_only=cm.get("is_whitespace_or_comment_only", 0),
                     commit_date=_parse_iso_datetime(cm.get("commit_date")),
                 ))
             
