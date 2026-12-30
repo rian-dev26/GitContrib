@@ -22,8 +22,8 @@ def detect_conventional_commit(subject: str, body: str = "") -> Optional[str]:
     # Fallback patterns
     patterns = {
         "fix": [r"\bfix\b", r"\bbugs?\b", r"\bcorrect", r"\bresolve"],
-        "feat": [r"\badd\b", r"\bnew\b", r"\bfeature\b", r"\bimlement"],
-        "docs": [r"\bdocs?\b", r"\bREADME\b", r"\bdocumentation\b"],
+        "feat": [r"\badd\b", r"\bnew\b", r"\bfeature\b", r"\bimplement"],
+        "docs": [r"\bdocs?\b", r"\breadme\b", r"\bdocumentation\b"],
         "refactor": [r"\brefactor\b", r"\bcleanup\b", r"\bremove\b"],
         "test": [r"\btest\b", r"\bspec\b"],
         "build": [r"\bbuild\b", r"\bdeps?\b", r"\bversion\b"],
