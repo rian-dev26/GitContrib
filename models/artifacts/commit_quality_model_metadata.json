@@ -1,83 +1,94 @@
 {
   "task": "binary_commit_quality_yes_no",
-  "best_model": "random_forest",
+  "best_model": "logistic_regression",
   "split_strategy": "GroupShuffleSplit(by=repo_name)",
-  "n_samples": 178,
-  "n_train": 100,
-  "n_test": 78,
+  "n_samples": 528,
+  "n_train": 370,
+  "n_test": 158,
   "label_distribution": {
-    "YES": 126,
-    "NO": 52
+    "YES": 372,
+    "NO": 156
   },
   "numeric_features": [
     "msg_length",
     "num_files_changed",
     "lines_added_commit",
     "lines_deleted_commit",
-    "is_merge"
+    "is_merge",
+    "has_code_files",
+    "num_code_files",
+    "has_test_files",
+    "num_test_files",
+    "has_doc_files",
+    "num_doc_files",
+    "has_config_files",
+    "num_config_files",
+    "has_generated_files",
+    "num_generated_files",
+    "is_whitespace_or_comment_only"
   ],
   "candidates": {
     "random_forest": {
-      "macro_f1": 0.8694196428571428,
+      "macro_f1": 0.9212519936204147,
       "classification_report": {
         "NO": {
-          "precision": 0.7857142857142857,
-          "recall": 0.7857142857142857,
-          "f1-score": 0.7857142857142857,
-          "support": 14.0
+          "precision": 0.8863636363636364,
+          "recall": 0.8863636363636364,
+          "f1-score": 0.8863636363636364,
+          "support": 44.0
         },
         "YES": {
-          "precision": 0.953125,
-          "recall": 0.953125,
-          "f1-score": 0.953125,
-          "support": 64.0
+          "precision": 0.956140350877193,
+          "recall": 0.956140350877193,
+          "f1-score": 0.956140350877193,
+          "support": 114.0
         },
-        "accuracy": 0.9230769230769231,
+        "accuracy": 0.9367088607594937,
         "macro avg": {
-          "precision": 0.8694196428571428,
-          "recall": 0.8694196428571428,
-          "f1-score": 0.8694196428571428,
-          "support": 78.0
+          "precision": 0.9212519936204147,
+          "recall": 0.9212519936204147,
+          "f1-score": 0.9212519936204147,
+          "support": 158.0
         },
         "weighted avg": {
-          "precision": 0.9230769230769231,
-          "recall": 0.9230769230769231,
-          "f1-score": 0.9230769230769231,
-          "support": 78.0
+          "precision": 0.9367088607594937,
+          "recall": 0.9367088607594937,
+          "f1-score": 0.9367088607594937,
+          "support": 158.0
         }
       }
     },
     "logistic_regression": {
-      "macro_f1": 0.6703803303880138,
+      "macro_f1": 0.9473207906644439,
       "classification_report": {
         "NO": {
-          "precision": 0.8,
-          "recall": 0.2857142857142857,
-          "f1-score": 0.42105263157894735,
-          "support": 14.0
+          "precision": 0.8627450980392157,
+          "recall": 1.0,
+          "f1-score": 0.9263157894736842,
+          "support": 44.0
         },
         "YES": {
-          "precision": 0.863013698630137,
-          "recall": 0.984375,
-          "f1-score": 0.9197080291970803,
-          "support": 64.0
+          "precision": 1.0,
+          "recall": 0.9385964912280702,
+          "f1-score": 0.9683257918552036,
+          "support": 114.0
         },
-        "accuracy": 0.8589743589743589,
+        "accuracy": 0.9556962025316456,
         "macro avg": {
-          "precision": 0.8315068493150686,
-          "recall": 0.6350446428571428,
-          "f1-score": 0.6703803303880138,
-          "support": 78.0
+          "precision": 0.9313725490196079,
+          "recall": 0.9692982456140351,
+          "f1-score": 0.9473207906644439,
+          "support": 158.0
         },
         "weighted avg": {
-          "precision": 0.8517035475939585,
-          "recall": 0.8589743589743589,
-          "f1-score": 0.8302057783425436,
-          "support": 78.0
+          "precision": 0.9617771159096551,
+          "recall": 0.9556962025316456,
+          "f1-score": 0.9566268038502235,
+          "support": 158.0
         }
       }
     }
   },
-  "mispredictions_count": 6,
+  "mispredictions_count": 7,
   "mispredictions_csv": "models\\artifacts\\commit_quality_mispredictions.csv"
 }
