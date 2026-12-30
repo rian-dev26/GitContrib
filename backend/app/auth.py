@@ -1,18 +1,12 @@
-"""Authentication endpoints and utilities."""
+"""JWT authentication utilities."""
 
-from fastapi import APIRouter, HTTPException, Depends
-from sqlalchemy.orm import Session
+from fastapi import HTTPException
 from datetime import datetime, timedelta
 from typing import Optional
 import jwt
 import os
 
-from app.schemas import AnalyzeRepoRequest
-from app.database import get_db
-
-router = APIRouter(prefix="/api/auth", tags=["auth"])
-
-# Secret key untuk JWT
+# Secret key untuk JWT (set SECRET_KEY in environment for production)
 SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key-change-in-production")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 1440  # 24 hours
@@ -41,40 +35,8 @@ def verify_token(token: str) -> dict:
         raise HTTPException(status_code=401, detail="Invalid token")
 
 
-@router.post("/login")
-async def login(username: str, password: str):
-    """
-    Login endpoint. Accepts any credentials (demo mode).
-    In production: validate against user database.
-    """
-    # Demo: accept any username/password
-    # Production: check against database
-    if not username or not password:
-        raise HTTPException(status_code=400, detail="Username and password required")
-    
-    # Create token
-    access_token = create_access_token(data={"sub": username})
-    
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-        "user": username,
-    }
-
-
-@router.post("/logout")
-async def logout():
-    """
-    Logout endpoint (client-side: just delete token).
-    """
-    return {"message": "Logged out successfully"}
-
-
 def get_current_user(token: str = None) -> dict:
-    """
-    Dependency to get current user from token.
-    If no token, return None (for optional auth).
-    """
+    """Dependency to get current user from token."""
     if not token:
         return None
     return verify_token(token)
