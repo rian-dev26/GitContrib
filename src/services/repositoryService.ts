@@ -163,10 +163,19 @@ export const repositoryService = {
       });
       if (response.ok) {
         const data = await response.json();
+        const commitsList = Array.isArray(data.commits) ? data.commits : [];
+        const yesCount = commitsList.filter((c: any) => {
+          if (c.quality_label === 'YES') return true;
+          if (c.quality_label === 'NO') return false;
+          const t = (c.type || '').toLowerCase();
+          return ['feat', 'fix', 'refactor', 'test', 'perf'].includes(t);
+        }).length;
+        const yesRatio = commitsList.length > 0 ? Math.round((yesCount / commitsList.length) * 100) : 0;
+
         const repo: Repository = {
           id: data.id || id,
           name: data.name || id,
-          fullName: data.fullName || `repo/${data.name || id}`,
+          fullName: data.fullName || `${data.name || id}`,
           url: data.url || `https://github.com/${data.name || id}`,
           defaultBranch: data.defaultBranch || 'main',
           description: `Repository ${data.name} berhasil dianalisis oleh model ML GitContrib.`,
@@ -174,15 +183,15 @@ export const repositoryService = {
           createdAt: data.createdAt || new Date().toISOString(),
           lastAnalyzedAt: data.lastAnalyzedAt || new Date().toISOString(),
           stats: data.stats || {
-            totalCommits: data.commits?.length || 0,
+            totalCommits: commitsList.length,
             totalContributors: data.contributors?.length || 0,
             branchesCount: 1,
           },
           mlResults: {
-            yesRatio: 75,
-            noRatio: 25,
+            yesRatio,
+            noRatio: commitsList.length > 0 ? 100 - yesRatio : 0,
             contributors: data.contributors || [],
-            commitTypes: (data.commits || []).map((c: any) => c.type),
+            commitTypes: commitsList.map((c: any) => c.type),
           },
         };
 
@@ -213,44 +222,42 @@ export const repositoryService = {
     const formattedCommits: Commit[] = [];
 
     contributors.forEach((c, idx) => {
-      const shortId = `contrib-${idx + 1}`;
-      authorIdMap.set(c.author_id, shortId);
+      const uniqueId = String(c.id || `${repoId}_${c.author_id || idx + 1}`);
+      authorIdMap.set(c.author_id, uniqueId);
       if (c.name) {
-        authorIdMap.set(c.name, shortId);
-        authorIdMap.set(c.name.toLowerCase(), shortId);
+        authorIdMap.set(c.name, uniqueId);
+        authorIdMap.set(c.name.toLowerCase(), uniqueId);
       }
 
-      const totalCommits = c.commits || c.total_commits || 0;
-      const yesCount = Math.round(totalCommits * 0.75);
+      const totalCommits = c.commits ?? c.total_commits ?? 0;
 
       formattedContributors.push({
-        id: shortId,
+        id: uniqueId,
         name: c.name || c.author_id,
         username: c.author_id,
-        email: `${c.author_id}@github.com`,
+        email: c.email || `${c.author_id}@users.noreply.github.com`,
         repositoryId: repoId,
         metrics: {
           totalCommits,
-          classifiedYesCount: yesCount,
-          classifiedNoCount: Math.max(0, totalCommits - yesCount),
-          yesRatio: totalCommits > 0 ? yesCount / totalCommits : 0.75,
+          classifiedYesCount: 0,
+          classifiedNoCount: 0,
+          yesRatio: 0,
           firstCommitDate: c.first_commit_date || '',
           lastCommitDate: c.last_commit_date || '',
-          totalAdditions: c.lines_added || 100,
-          totalDeletions: c.lines_deleted || 20,
+          totalAdditions: c.lines_added ?? 0,
+          totalDeletions: c.lines_deleted ?? 0,
         },
       });
     });
 
     commits.forEach((cm, idx) => {
       const type = (cm.type || '').toLowerCase();
-      const isYes =
-        ['feat', 'fix', 'refactor', 'test', 'perf'].includes(type) ||
-        (type !== 'chore' && type !== 'style' && type !== 'docs');
+      const isYes = ['feat', 'fix', 'refactor', 'test', 'perf'].includes(type);
       const authorId =
+        cm.contributorId ||
         authorIdMap.get(cm.author) ||
         authorIdMap.get(cm.author?.toLowerCase?.()) ||
-        `contrib-0`;
+        `${repoId}_unknown`;
 
       formattedCommits.push({
         id: cm.sha || `sha-${idx}`,
@@ -346,7 +353,9 @@ export const repositoryService = {
    * GET /api/jobs/{job_id}
    */
   async getJobStatus(jobId: string): Promise<AnalysisJobResponse> {
-    const response = await fetch(`${API_BASE_URL}/api/jobs/${jobId}`);
+    const response = await fetch(`${API_BASE_URL}/api/jobs/${jobId}`, {
+      headers: getAuthHeaders(),
+    });
 
     if (!response.ok) {
       throw new Error('Gagal mengambil status analisis.');
@@ -360,7 +369,9 @@ export const repositoryService = {
    * GET /api/results/{job_id}
    */
   async getAnalysisResults(jobId: string): Promise<AnalysisResultResponse> {
-    const response = await fetch(`${API_BASE_URL}/api/results/${jobId}`);
+    const response = await fetch(`${API_BASE_URL}/api/results/${jobId}`, {
+      headers: getAuthHeaders(),
+    });
 
     if (!response.ok) {
       throw new Error('Gagal mengambil hasil analisis.');
@@ -439,16 +450,15 @@ export const repositoryService = {
     const owner = parts[0] || 'owner';
     const name = parts[1] || 'repo-pbl';
 
-    // Hitung rasio YES/NO dari hasil ML commit classification
+    // Hitung rasio YES/NO dari hasil ML commit quality classifier (fallback ke commit type jika label tidak tersedia)
     const totalCommitsResult = analysisResult.commits?.length || 0;
-    const yesCount = (analysisResult.commits || []).filter((c) => {
+    const yesCount = (analysisResult.commits || []).filter((c: any) => {
+      if (c.quality_label === 'YES') return true;
+      if (c.quality_label === 'NO') return false;
       const type = (c.type || '').toLowerCase();
-      return (
-        ['feat', 'fix', 'refactor', 'test', 'perf'].includes(type) ||
-        (type !== 'chore' && type !== 'style' && type !== 'docs' && type !== 'unknown')
-      );
+      return ['feat', 'fix', 'refactor', 'test', 'perf'].includes(type);
     }).length;
-    const yesRatio = totalCommitsResult > 0 ? Math.round((yesCount / totalCommitsResult) * 100) : 75;
+    const yesRatio = totalCommitsResult > 0 ? Math.round((yesCount / totalCommitsResult) * 100) : 0;
 
     const repoId = `job-${job.job_id}`;
 
