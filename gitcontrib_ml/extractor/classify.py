@@ -81,13 +81,37 @@ def classify_file(file_path: str) -> str:
 
 
 def is_bot_author(name: str, email: str) -> bool:
-    """Detect bot/automated commits."""
-    combined = (name + " " + email).lower()
-    
-    bot_patterns = [
-        "dependabot", "github-actions", "renovate", "snyk", "codecov",
-        "travis", "circleci", "github", "[bot]", "bot", "automation",
-        "ci/cd", "jenkins", "gitlab-ci", "drone"
-    ]
-    
-    return any(pattern in combined for pattern in bot_patterns)
+    """Detect bot/automated commits without falsely flagging human GitHub noreply emails."""
+    import re
+
+    name_lower = (name or "").strip().lower()
+    email_lower = (email or "").strip().lower()
+    combined = f"{name_lower} {email_lower}"
+
+    # Explicit known bot accounts/services
+    exact_bot_substrings = (
+        "dependabot",
+        "github-actions",
+        "renovate",
+        "snyk",
+        "codecov",
+        "travis",
+        "circleci",
+        "[bot]",
+        "gitlab-ci",
+        "ci/cd",
+        "jenkins",
+        "drone-ci",
+    )
+    if any(pattern in combined for pattern in exact_bot_substrings):
+        return True
+
+    # GitHub's own web/app bot email, NOT human <id+user@users.noreply.github.com>
+    if email_lower == "noreply@github.com":
+        return True
+
+    # Word-boundary checks so names like Abbott/Talbot or @users.noreply.github.com aren't flagged
+    if re.search(r"\b(bot|automation|autobuild|release-bot)\b", combined):
+        return True
+
+    return False
