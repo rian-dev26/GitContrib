@@ -34,20 +34,29 @@ def analyze_repo(repo_path: Path, repo_name: str, limit: int = 0) -> dict:
 
     # Cluster
     import numpy as np
+    cluster_used_fallback = False
     if predictor.models_loaded and predictor.kmeans is not None:
         try:
-            cols = [c for c in contrib_features.columns if c not in ["repo_name", "author_id"]]
-            X = contrib_features[cols].fillna(0).replace([np.inf, -np.inf], 0)
+            expected_cols = list(getattr(predictor.scaler, "feature_names_in_", []))
+            if expected_cols:
+                X = contrib_features.reindex(columns=expected_cols, fill_value=0)
+            else:
+                cols = [c for c in contrib_features.columns if c not in ["repo_name", "author_id"]]
+                X = contrib_features[cols]
+            X = X.fillna(0).replace([np.inf, -np.inf], 0)
             X_scaled = predictor.scaler.transform(X)
             contrib_features["cluster"] = predictor.kmeans.predict(X_scaled)
         except Exception as cluster_err:
             logger.warning(f"Clustering prediction fallback: {cluster_err}")
             contrib_features["cluster"] = 0
+            cluster_used_fallback = True
     else:
         # Heuristic cluster based on contribution
         contrib_features["cluster"] = 0
+        cluster_used_fallback = True
 
     # Commit Type Classification
+    type_used_fallback = False
     if predictor.models_loaded and predictor.classifier is not None:
         try:
             commit_features["predicted_type"] = predictor.classifier.predict(
@@ -56,11 +65,18 @@ def analyze_repo(repo_path: Path, repo_name: str, limit: int = 0) -> dict:
         except Exception as pred_err:
             logger.warning(f"Classifier prediction fallback to conventional commits: {pred_err}")
             commit_features["predicted_type"] = commits_df["commit_type"].fillna("other")
+            type_used_fallback = True
     else:
         # Rule-based conventional commit classification fallback
         commit_features["predicted_type"] = commits_df["commit_type"].fillna("other")
+        type_used_fallback = True
 
-    return format_result(commits_df, contrib_features, commit_features, identity_map)
+    result = format_result(commits_df, contrib_features, commit_features, identity_map)
+    result["model_fallback"] = {
+        "clustering": cluster_used_fallback,
+        "commit_type": type_used_fallback,
+    }
+    return result
 
 
 def format_result(commits_df, contrib_features, commit_features, identity_map):
