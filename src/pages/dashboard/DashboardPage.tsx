@@ -4,7 +4,7 @@ import { Plus, Clock } from 'lucide-react';
 import { PageHeader } from '../../components/common/PageHeader';
 import { EthicalNoticeCard } from '../../components/common/EthicalNoticeCard';
 import { Button } from '../../components/ui/Button';
-import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
+import { DashboardPageSkeleton } from '../../components/ui/Skeleton';
 import { DashboardData, DailyCommitActivity, DashboardContributorItem, DashboardRecentCommit } from '../../types/dashboard';
 import { repositoryService } from '../../services/repositoryService';
 import { analysisService } from '../../services/analysisService';
@@ -213,7 +213,7 @@ export function DashboardPage() {
     : '';
 
   if (isLoading) {
-    return <LoadingIndicator text="Memuat ringkasan data dashboard..." fullScreen={false} className="py-24" />;
+    return <DashboardPageSkeleton />;
   }
 
   return (
