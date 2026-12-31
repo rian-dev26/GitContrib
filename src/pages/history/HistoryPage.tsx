@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PageHeader } from '../../components/common/PageHeader';
-import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
+import { HistoryPageSkeleton } from '../../components/ui/Skeleton';
 import { analysisService } from '../../services/analysisService';
 import { AnalysisHistoryItem } from '../../types';
 import { HistoryStatsSummary } from './components/HistoryStatsSummary';
@@ -46,9 +46,7 @@ export function HistoryPage() {
 
       {/* 2. Loading State */}
       {isLoading ? (
-        <div className="py-24">
-          <LoadingIndicator text="Memuat riwayat analisis repositori..." />
-        </div>
+        <HistoryPageSkeleton />
       ) : (
         <>
           {/* 3. Summary Stat Cards */}
