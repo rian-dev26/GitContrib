@@ -24,7 +24,7 @@ import {
 import { analysisService } from '../../services/analysisService';
 import { repositoryService } from '../../services/repositoryService';
 import { Contributor, Repository } from '../../types';
-import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
+import { ContributorsListPageSkeleton } from '../../components/ui/Skeleton';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -257,11 +257,7 @@ export function ContributorsListPage() {
   const repoLabel = selectedRepoId === 'all' ? 'Semua Repository PBL' : selectedRepo?.name || selectedRepoId;
 
   if (isLoading) {
-    return (
-      <div className="py-24">
-        <LoadingIndicator text="Memuat daftar kontributor dan metrik proyek..." />
-      </div>
-    );
+    return <ContributorsListPageSkeleton />;
   }
 
   return (
