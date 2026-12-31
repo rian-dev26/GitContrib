@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
+import { CommitDetailPageSkeleton } from '../../components/ui/Skeleton';
 import { EthicalNoticeCard } from '../../components/common/EthicalNoticeCard';
 import { analysisService } from '../../services/analysisService';
 import { repositoryService } from '../../services/repositoryService';
@@ -64,11 +64,7 @@ export function CommitDetailPage() {
 
   // Loading state
   if (isLoading) {
-    return (
-      <div className="py-24">
-        <LoadingIndicator text="Memuat rincian ekstraksi Git dan hasil prediksi commit..." />
-      </div>
-    );
+    return <CommitDetailPageSkeleton />;
   }
 
   // Not found state
