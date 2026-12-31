@@ -6,7 +6,7 @@ import {
   FolderGit2,
   AlertTriangle,
 } from 'lucide-react';
-import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
+import { ContributorDetailPageSkeleton } from '../../components/ui/Skeleton';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { EthicalNoticeCard } from '../../components/common/EthicalNoticeCard';
@@ -167,11 +167,7 @@ export function ContributorDetailPage() {
 
   // ─── Loading State ─────────────────────────────────────────────────────────
   if (isLoading) {
-    return (
-      <div className="py-24">
-        <LoadingIndicator text="Memuat profil dan histori commit kontributor..." />
-      </div>
-    );
+    return <ContributorDetailPageSkeleton />;
   }
 
   // ─── Not Found / Empty Contributor State ────────────────────────────────────
