@@ -17,7 +17,7 @@ import { EthicalNoticeCard } from '../../components/common/EthicalNoticeCard';
 import { Card, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
+import { RepositoriesListPageSkeleton } from '../../components/ui/Skeleton';
 import { repositoryService } from '../../services/repositoryService';
 import { Repository } from '../../types';
 
@@ -79,11 +79,7 @@ export function RepositoriesListPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="py-24">
-        <LoadingIndicator text="Memuat daftar hasil analisis repository..." />
-      </div>
-    );
+    return <RepositoriesListPageSkeleton />;
   }
 
   return (
