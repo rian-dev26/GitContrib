@@ -25,7 +25,7 @@ import {
 import { analysisService } from '../../services/analysisService';
 import { repositoryService } from '../../services/repositoryService';
 import { Commit, Repository } from '../../types';
-import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
+import { CommitsListPageSkeleton } from '../../components/ui/Skeleton';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Button } from '../../components/ui/Button';
 import { cn } from '../../utils/cn';
@@ -358,7 +358,7 @@ export function CommitsListPage() {
   };
 
   if (isLoading) {
-    return <div className="py-24"><LoadingIndicator text="Memuat data commit..." /></div>;
+    return <CommitsListPageSkeleton />;
   }
 
   const printedDate = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
