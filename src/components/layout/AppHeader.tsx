@@ -19,7 +19,7 @@ interface BreadcrumbItem {
 }
 
 export function AppHeader() {
-  const { toggleMobileOpen, toggleCollapsed } = useLayout();
+  const { toggleMobileOpen, toggleCollapsed, breadcrumbOverride } = useLayout();
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -116,7 +116,7 @@ export function AppHeader() {
       ];
     }
 
-    // /contributors/:id — tampilkan jalur Contributor tanpa data dummy statis
+    // /contributors/:id — tampilkan nama kontributor nyata (tanpa raw UUID)
     if (path.startsWith('/contributors') || path.startsWith('/contributor')) {
       const id = parts[1];
       if (!id || id === 'demo') {
@@ -125,10 +125,50 @@ export function AppHeader() {
           { label: 'Contributor' },
         ];
       }
+
+      const decodedId = decodeURIComponent(id);
+      let contributorLabel =
+        breadcrumbOverride && breadcrumbOverride.pathname === path
+          ? breadcrumbOverride.label
+          : '';
+
+      if (!contributorLabel) {
+        try {
+          const sessionRaw = sessionStorage.getItem('gitcontrib-auth-session');
+          const userId = sessionRaw ? JSON.parse(sessionRaw)?.id || 'anonymous' : 'anonymous';
+          const contribsRaw = localStorage.getItem(`gitcontrib_contributors_${userId}`);
+          if (contribsRaw) {
+            const contribs = JSON.parse(contribsRaw) as Array<{
+              id: string;
+              name: string;
+              username?: string;
+            }>;
+            const matched = contribs.find(
+              (c) =>
+                c.id === decodedId ||
+                c.username === decodedId ||
+                c.name === decodedId
+            );
+            if (matched?.name) {
+              contributorLabel = matched.name;
+            }
+          }
+        } catch {
+          // ignore storage errors
+        }
+      }
+
+      if (!contributorLabel) {
+        const isUuidLike =
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.test(decodedId) ||
+          decodedId.startsWith('job-');
+        contributorLabel = isUuidLike ? 'Detail Contributor' : decodedId;
+      }
+
       return [
         { label: 'Dashboard', to: '/dashboard' },
         { label: 'Contributor', to: '/contributors' },
-        { label: decodeURIComponent(id) },
+        { label: contributorLabel },
       ];
     }
 
