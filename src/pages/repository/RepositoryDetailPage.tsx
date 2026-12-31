@@ -16,7 +16,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { MetricCard } from '../../components/common/MetricCard';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
-import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
+import { RepositoryDetailPageSkeleton } from '../../components/ui/Skeleton';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { repositoryService } from '../../services/repositoryService';
 import { analysisService } from '../../services/analysisService';
@@ -84,7 +84,7 @@ export function RepositoryDetailPage() {
   }, [commits]);
 
   if (isLoading) {
-    return <LoadingIndicator text="Memuat data analisis repository..." fullScreen={false} className="py-24" />;
+    return <RepositoryDetailPageSkeleton />;
   }
 
   if (!repo) {
