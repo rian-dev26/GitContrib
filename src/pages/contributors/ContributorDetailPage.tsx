@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useLocation, Link } from 'react-router-dom';
 import {
   Users,
   ArrowLeft,
@@ -10,6 +10,7 @@ import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { EthicalNoticeCard } from '../../components/common/EthicalNoticeCard';
+import { useLayout } from '../../contexts/LayoutContext';
 import { analysisService } from '../../services/analysisService';
 import { repositoryService } from '../../services/repositoryService';
 import { Contributor, Commit, Repository } from '../../types';
@@ -23,6 +24,8 @@ import { ContributorCommitTable } from './components/ContributorCommitTable';
 
 export function ContributorDetailPage() {
   const { contributorId = 'contrib-01' } = useParams<{ contributorId: string }>();
+  const location = useLocation();
+  const { setBreadcrumbOverride } = useLayout();
 
   const [contributor, setContributor] = useState<Contributor | null>(null);
   const [repository, setRepository] = useState<Repository | null>(null);
@@ -60,6 +63,10 @@ export function ContributorDetailPage() {
         setContributor(contribData);
         setAllCommits(commitsData);
         setFilteredCommits(commitsData);
+        setBreadcrumbOverride({
+          pathname: location.pathname,
+          label: contribData.name,
+        });
 
         // Ambil info repository terkait
         const repoId = contribData.repositoryId || 'repo-pbl-01';
@@ -79,8 +86,9 @@ export function ContributorDetailPage() {
 
     return () => {
       isMounted = false;
+      setBreadcrumbOverride(null);
     };
-  }, [contributorId]);
+  }, [contributorId, location.pathname, setBreadcrumbOverride]);
 
   // ─── Metrics Calculation Helper ────────────────────────────────────────────
   const computeMetrics = useCallback((commitsList: Commit[]): ContributorMetricsSummary => {
